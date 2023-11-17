@@ -1,15 +1,12 @@
 /* **************************************************************************************
- * Copyright (c) 2020 Calypso Networks Association https://calypsonet.org/
+ * Copyright (c) 2023 SNCF https://www.sncf.com/
  *
- * See the NOTICE file(s) distributed with this work for additional information
- * regarding copyright ownership.
- *
- * This program and the accompanying materials are made available under the terms of the
- * Eclipse Public License 2.0 which is available at http://www.eclipse.org/legal/epl-2.0
- *
- * SPDX-License-Identifier: EPL-2.0
+ * All rights reserved. This program and the accompanying materials
+ * are made available solely under the terms of a private license.
+ * Unauthorized copying of this file, via any medium, is strictly prohibited.
+ * Proprietary and confidential.
  ************************************************************************************** */
-package com.sncf.keyple.plugin.paragonid.rdr518;
+package com.sncf.keyple.plugin.paragonid.gen5xx;
 
 /**
  * Non-exhaustive list of protocols supported by common contactless PC/SC readers.

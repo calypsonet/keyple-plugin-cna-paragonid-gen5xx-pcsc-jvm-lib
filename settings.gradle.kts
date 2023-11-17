@@ -1,1 +1,2 @@
-rootProject.name = "keyple-plugin-paragonid-rdr518-pcsc-java-lib"
+rootProject.name = "keyple-plugin-paragonid-gen5xx-pcsc-java-lib"
+

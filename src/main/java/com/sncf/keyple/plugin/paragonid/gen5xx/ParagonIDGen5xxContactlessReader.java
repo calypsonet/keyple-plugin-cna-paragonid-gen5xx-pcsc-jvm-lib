@@ -1,27 +1,22 @@
 /* **************************************************************************************
- * Copyright (c) 2021 Calypso Networks Association https://calypsonet.org/
+ * Copyright (c) 2023 SNCF https://www.sncf.com/
  *
- * See the NOTICE file(s) distributed with this work for additional information
- * regarding copyright ownership.
- *
- * This program and the accompanying materials are made available under the terms of the
- * Eclipse Public License 2.0 which is available at http://www.eclipse.org/legal/epl-2.0
- *
- * SPDX-License-Identifier: EPL-2.0
+ * All rights reserved. This program and the accompanying materials
+ * are made available solely under the terms of a private license.
+ * Unauthorized copying of this file, via any medium, is strictly prohibited.
+ * Proprietary and confidential.
  ************************************************************************************** */
-package com.sncf.keyple.plugin.paragonid.rdr518;
+package com.sncf.keyple.plugin.paragonid.gen5xx;
 
 import javax.smartcardio.Card;
 import org.eclipse.keyple.core.common.KeypleReaderExtension;
 
 /**
- * PC/SC specific {@link KeypleReaderExtension}.
- *
- * <p>Provides specific settings and methods for configuring a PC/SC reader.
+ * Paragon ID GEN5XX contactless reader specific {@link KeypleReaderExtension}.
  *
  * @since 1.0.0
  */
-public interface ParagonIDRdr518ContactlessReader extends KeypleReaderExtension {
+public interface ParagonIDGen5xxContactlessReader extends KeypleReaderExtension {
 
   /**
    * Connection mode to indicate if the application is willing to share the card with other
@@ -138,35 +133,7 @@ public interface ParagonIDRdr518ContactlessReader extends KeypleReaderExtension 
    * @throws IllegalStateException If the sharing mode setting failed.
    * @since 1.0.0
    */
-  ParagonIDRdr518ContactlessReader setSharingMode(SharingMode sharingMode);
-
-  /**
-   * Sets the reader transmission mode.
-   *
-   * <p>A PC/SC reader can be contact or contactless. There is no way by generic programming to know
-   * what type of technology a reader uses.
-   *
-   * <p>Thus, it is the responsibility of the application to give the reader the means to know his
-   * own type.
-   *
-   * <p>This can be done in two ways:
-   *
-   * <ul>
-   *   <li>by invoking this method,
-   *   <li>by giving the plugin the means to determine the type from the name of the reader. In the
-   *       latter case, the application does not need to call this method, the reader will determine
-   *       its type itself using the plugin parameters (see {@link
-   *       ParagonIDRdr518PluginFactoryBuilder}.
-   * </ul>
-   *
-   * <p>The default mode is the name-based determination performed by the plugin. See {@link
-   * ParagonIDRdr518PluginFactoryBuilder.Builder#useContactlessReaderIdentificationFilter(String)}.
-   *
-   * @param contactless true to set contactless mode, false to set contact mode.
-   * @return This instance.
-   * @since 1.0.0
-   */
-  ParagonIDRdr518ContactlessReader setContactless(boolean contactless);
+  ParagonIDGen5xxContactlessReader setSharingMode(SharingMode sharingMode);
 
   /**
    * Changes the protocol to be used by the PC/SC reader when connecting to the card ({@link
@@ -179,7 +146,7 @@ public interface ParagonIDRdr518ContactlessReader extends KeypleReaderExtension 
    * @throws IllegalArgumentException If isoProtocol is null
    * @since 1.0.0
    */
-  ParagonIDRdr518ContactlessReader setIsoProtocol(IsoProtocol isoProtocol);
+  ParagonIDGen5xxContactlessReader setIsoProtocol(IsoProtocol isoProtocol);
 
   /**
    * Changes the action to be taken after disconnection (default value {@link
@@ -192,34 +159,5 @@ public interface ParagonIDRdr518ContactlessReader extends KeypleReaderExtension 
    * @throws IllegalArgumentException If disconnectionMode is null
    * @since 1.0.0
    */
-  ParagonIDRdr518ContactlessReader setDisconnectionMode(DisconnectionMode disconnectionMode);
-
-  /**
-   * Transmits a control command to the terminal device.
-   *
-   * <p>This can be used to access specific features of the reader such as setting parameters,
-   * controlling LEDs, a buzzer or any other proprietary function defined by the reader
-   * manufacturer.
-   *
-   * <p>The supplied command identifier is internally converted into a control code expected by the
-   * current platform. Its actual value differs if the platform is Windows.
-   *
-   * @param commandId The command identifier.
-   * @param command A not null byte array containing the command data.
-   * @return The response data.
-   * @throws IllegalStateException If the communication with the reader has failed.
-   * @since 1.0.0
-   */
-  byte[] transmitControlCommand(int commandId, byte[] command);
-
-  /**
-   * Helper method that return the PC/SC IOCTL CCID "Escape" command identifier.
-   *
-   * <p>The PC/SC IOCTL CCID "Escape" command exists for all platforms but the value of its
-   * identifier differs from one to another (3500 for Windows, 1 for linux/MacOS).
-   *
-   * @return The IOCTL CCID "Escape" command identifier adapted to the OS.
-   * @since 1.0.0
-   */
-  int getIoctlCcidEscapeCommandId();
+  ParagonIDGen5xxContactlessReader setDisconnectionMode(DisconnectionMode disconnectionMode);
 }

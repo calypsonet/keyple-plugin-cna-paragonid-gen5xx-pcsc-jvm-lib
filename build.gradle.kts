@@ -5,6 +5,7 @@ plugins {
     java
     id("com.diffplug.spotless") version "5.10.2"
     jacoco
+    id("maven-publish")
 }
 buildscript {
     repositories {
@@ -38,6 +39,17 @@ java {
     println("Compiling Java $sourceCompatibility to Java $targetCompatibility.")
     withJavadocJar()
     withSourcesJar()
+}
+
+publishing {
+    publications {
+        create<MavenPublication>("paragonIdPlugin") {
+            from(components["java"])
+        }
+    }
+    repositories {
+        mavenLocal()
+    }
 }
 
 ///////////////////////////////////////////////////////////////////////////////
