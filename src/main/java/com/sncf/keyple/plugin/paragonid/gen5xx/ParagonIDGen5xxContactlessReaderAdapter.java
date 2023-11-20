@@ -33,7 +33,7 @@ class ParagonIDGen5xxContactlessReaderAdapter
   private Card card;
   private CardChannel channel;
   private String protocol = IsoProtocol.ANY.getValue();
-  private boolean isModeExclusive = true;
+  private boolean isModeExclusive = false;
   private DisconnectionMode disconnectionMode = DisconnectionMode.RESET;
 
   // the latency delay value (in ms) determines the maximum time during which the
@@ -386,8 +386,10 @@ class ParagonIDGen5xxContactlessReaderAdapter
     byte[] response;
     try {
       if (card != null) {
+        logger.info("################################ CARD");
         response = card.transmitControlCommand(SCARD_CTL_CODE(3500), command);
       } else {
+        logger.info("################################ DIRECT");
         Card virtualCard = terminal.connect("DIRECT");
         response = virtualCard.transmitControlCommand(SCARD_CTL_CODE(3500), command);
         virtualCard.disconnect(false);

@@ -62,7 +62,9 @@ class ParagonIDGen5xxPluginAdapter implements ParagonIDGen5xxPlugin, PluginSpi {
             logger.info("Firmware version: {}", firmwareVersion);
           }
           for (byte i = 1; i <= 4; i++) {
-            readerSpis.add(new ParagonIDGen5xxContactReaderAdapter(i, firmwareCommandSender));
+            readerSpis.add(
+                new ParagonIDGen5xxContactReaderAdapter(
+                    i, contactlessReader.getName(), firmwareCommandSender));
           }
         }
       }
