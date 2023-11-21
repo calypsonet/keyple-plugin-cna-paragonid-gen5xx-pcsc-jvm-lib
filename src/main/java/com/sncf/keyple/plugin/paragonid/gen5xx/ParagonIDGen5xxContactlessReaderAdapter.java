@@ -185,6 +185,9 @@ class ParagonIDGen5xxContactlessReaderAdapter
       } catch (IllegalStateException e) {
         // card could have been removed prematurely
         throw new CardIOException(this.getName() + ":" + e.getMessage(), e);
+      } catch (IllegalArgumentException e) {
+        // scardtransmit returned an empty array
+        throw new CardIOException(this.getName() + ":" + e.getMessage(), e);
       }
     } else {
       // could occur if the card was removed
@@ -386,10 +389,10 @@ class ParagonIDGen5xxContactlessReaderAdapter
     byte[] response;
     try {
       if (card != null) {
-        response = card.transmitControlCommand(SCARD_CTL_CODE(3500), command);
+        response = card.transmitControlCommand(SCARD_CTL_CODE(), command);
       } else {
         Card virtualCard = terminal.connect("DIRECT");
-        response = virtualCard.transmitControlCommand(SCARD_CTL_CODE(3500), command);
+        response = virtualCard.transmitControlCommand(SCARD_CTL_CODE(), command);
         virtualCard.disconnect(false);
       }
     } catch (CardException e) {
@@ -398,11 +401,11 @@ class ParagonIDGen5xxContactlessReaderAdapter
     return response;
   }
 
-  private int SCARD_CTL_CODE(int command) {
+  private int SCARD_CTL_CODE() {
     if (isWindows) {
-      return 0x00310000 | (command << 2);
+      return 0x00310000 | (3500 << 2);
     } else {
-      return 0x42000000 | command;
+      return 0x42000000 | 1;
     }
   }
 }

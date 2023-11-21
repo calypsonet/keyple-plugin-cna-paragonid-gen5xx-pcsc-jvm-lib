@@ -11,6 +11,8 @@ package com.sncf.keyple.plugin.paragonid.gen5xx;
 import static com.sncf.keyple.plugin.paragonid.gen5xx.FirmwareCscInstruction.*;
 
 import java.util.Arrays;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.eclipse.keyple.core.plugin.CardIOException;
 import org.eclipse.keyple.core.plugin.ReaderIOException;
 import org.eclipse.keyple.core.plugin.spi.reader.ReaderSpi;
@@ -32,16 +34,31 @@ class ParagonIDGen5xxContactReaderAdapter implements ParagonIDGen5xxContactReade
    * number and card terminal.
    *
    * @param slotNumber The slot number of the card reader (1, 2, 3, or 4).
-   * @param namePrefix The reader name prefix.
+   * @param rootReaderName The root reader name.
    * @param firmwareCommandSender The contactless reader associated with this contact reader.
    * @throws IllegalArgumentException if the slot number is invalid (not 1, 2, 3, or 4).
    * @since 1.0.0
    */
   ParagonIDGen5xxContactReaderAdapter(
-      byte slotNumber, String namePrefix, FirmwareCommandSender firmwareCommandSender) {
+      byte slotNumber, String rootReaderName, FirmwareCommandSender firmwareCommandSender) {
     this.slotNumber = slotNumber;
     this.firmwareCommandSender = firmwareCommandSender;
-    readerName = namePrefix + " SAM SLOT " + (slotNumber - 1);
+    readerName =
+        "PARAGON ID GEN5XXX " + getSlotIndex(rootReaderName) + " SAM SLOT " + (slotNumber - 1);
+  }
+
+  private String getSlotIndex(String readerName) {
+    // Regular expression to match the slot index at the end of the reader name
+    String regex = "\\s(\\d+)\\s*$";
+    Pattern pattern = Pattern.compile(regex);
+    Matcher matcher = pattern.matcher(readerName);
+
+    if (matcher.find()) {
+      // Return the captured group (slot index)
+      return matcher.group(1);
+    } else {
+      throw new IllegalStateException("Invalid PC/SC reader name: " + readerName);
+    }
   }
 
   /**
