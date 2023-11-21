@@ -14,15 +14,31 @@ public class FirmwareCommand {
   public FirmwareCommand(FirmwareCscInstruction cscInstruction, byte[] payload) {
     // Command byte array initialization
     // First byte is 0, second is class byte, third is instruction byte, followed by the payload
-    this.commandBytes = new byte[3 + payload.length];
-    this.commandBytes[0] = 0; // protocol byte
-    this.commandBytes[1] = 1; // system class
-    this.commandBytes[2] = cscInstruction.getInstructionByte();
-    System.arraycopy(payload, 0, this.commandBytes, 3, payload.length);
+    commandBytes = new byte[3 + payload.length];
+    commandBytes[0] = 0; // protocol byte
+    commandBytes[1] = 1; // system class
+    commandBytes[2] = cscInstruction.getInstructionByte();
+    System.arraycopy(payload, 0, commandBytes, 3, payload.length);
   }
 
   public FirmwareCommand(FirmwareCscInstruction cscInstruction) {
     this(cscInstruction, new byte[0]);
+  }
+
+  public FirmwareCommand(
+      FirmwareCscInstruction cscInstruction, byte[] payload, byte slotNumber, byte direction) {
+    // Command byte array initialization
+    // First byte is 0, second is class byte, third is instruction byte, fourth is slot number,
+    // fifth is the length of payload + 1, followed by the payload, and finally the direction
+    commandBytes = new byte[6 + payload.length]; // 6 initial bytes + payload length
+    commandBytes[0] = 0; // protocol byte
+    commandBytes[1] = 1; // system class
+    commandBytes[2] = cscInstruction.getInstructionByte();
+    commandBytes[3] = slotNumber;
+    commandBytes[4] = (byte) (payload.length + 1); // payload length + 1
+    System.arraycopy(
+        payload, 0, commandBytes, 5, payload.length); // copy payload starting at index 5
+    commandBytes[5 + payload.length] = direction; // direction is the last byte
   }
 
   public byte[] getCommandBytes() {

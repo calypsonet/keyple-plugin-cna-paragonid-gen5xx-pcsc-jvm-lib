@@ -386,10 +386,8 @@ class ParagonIDGen5xxContactlessReaderAdapter
     byte[] response;
     try {
       if (card != null) {
-        logger.info("################################ CARD");
         response = card.transmitControlCommand(SCARD_CTL_CODE(3500), command);
       } else {
-        logger.info("################################ DIRECT");
         Card virtualCard = terminal.connect("DIRECT");
         response = virtualCard.transmitControlCommand(SCARD_CTL_CODE(3500), command);
         virtualCard.disconnect(false);

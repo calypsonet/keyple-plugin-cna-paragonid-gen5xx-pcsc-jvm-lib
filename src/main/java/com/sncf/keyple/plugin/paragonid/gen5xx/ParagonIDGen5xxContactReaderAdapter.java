@@ -8,8 +8,7 @@
  ************************************************************************************** */
 package com.sncf.keyple.plugin.paragonid.gen5xx;
 
-import static com.sncf.keyple.plugin.paragonid.gen5xx.FirmwareCscInstruction.RESET_SAM;
-import static com.sncf.keyple.plugin.paragonid.gen5xx.FirmwareCscInstruction.SEND_TO_SAM;
+import static com.sncf.keyple.plugin.paragonid.gen5xx.FirmwareCscInstruction.*;
 
 import java.util.Arrays;
 import org.eclipse.keyple.core.plugin.CardIOException;
@@ -57,15 +56,42 @@ class ParagonIDGen5xxContactReaderAdapter implements ParagonIDGen5xxContactReade
 
   @Override
   public void openPhysicalChannel() throws ReaderIOException, CardIOException {
-    byte[] resetCommandParam = new byte[] {slotNumber, 1, 1};
+    byte[] resetCommandParam = new byte[] {slotNumber, 0, 1};
     powerOnData = null;
     byte[] samResponse =
         firmwareCommandSender.send(new FirmwareCommand(RESET_SAM, resetCommandParam));
     if (samResponse == null || samResponse.length < 3) {
       throw new ReaderIOException("Bad response to RESET command");
     }
+    if (logger.isDebugEnabled()) {
+      switch (samResponse[0]) {
+        case 0x00:
+          logger.debug("Data received in Innovatron protocol");
+          break;
+        case (byte) 0x80:
+          logger.debug("Data received in ISO 7816 protocol");
+          break;
+        case (byte) 0x81:
+          logger.debug("Data received in ISO 7816 protocol but writing prohibited");
+          break;
+        case (byte) 0x82:
+          logger.debug("Data received in ISO 7816 protocol but speed is fixed at default speed");
+          break;
+        case (byte) 0xFF:
+          logger.debug("No data received");
+          break;
+        default:
+          throw new IllegalStateException(
+              "Unexpected command status: " + HexUtil.toHex(samResponse[0]));
+      }
+    }
     if (samResponse[0] == (byte) 0xFF) {
       throw new CardIOException("No response from the card after RESET");
+    }
+    if ((samResponse[0] & (byte) 0xFC) == (byte) 0x80) {
+      // send PPS in ISO mode
+      firmwareCommandSender.send(
+          new FirmwareCommand(SET_SAM_BAUDRATE_PPS, new byte[] {0, (byte) 0x96}));
     }
     int atrLength = samResponse.length - 2;
     byte[] atr = new byte[atrLength];
@@ -74,11 +100,13 @@ class ParagonIDGen5xxContactReaderAdapter implements ParagonIDGen5xxContactReade
   }
 
   @Override
-  public void closePhysicalChannel() throws ReaderIOException {}
+  public void closePhysicalChannel() throws ReaderIOException {
+    powerOnData = null;
+  }
 
   @Override
   public boolean isPhysicalChannelOpen() {
-    return false;
+    return powerOnData != null;
   }
 
   @Override
@@ -93,38 +121,34 @@ class ParagonIDGen5xxContactReaderAdapter implements ParagonIDGen5xxContactReade
 
   @Override
   public byte[] transmitApdu(byte[] apduIn) throws ReaderIOException, CardIOException {
-    byte[] sendToSamCommandParam = new byte[apduIn.length + 3];
-    sendToSamCommandParam[0] = slotNumber;
-    sendToSamCommandParam[1] = (byte) (apduIn.length + 1);
-    System.arraycopy(apduIn, 0, sendToSamCommandParam, 2, apduIn.length);
-    byte direction;
-    // if APDU length is 4, it is only command without data and response.
-    if (apduIn.length == 4) {
-      direction = 1; // Ingoing
-    } else if (apduIn.length <= 5) {
-      // If there is Le byte
-      direction = 2; // Outgoing
-    } else {
-      // There are more than 5 bytes in APDU, Lc byte is included
-      int lc = apduIn[4] & 0xFF;
-      if (lc + 5 == apduIn.length) {
-        // If total length equals to Lc+5 (CLA, INS, P1, P2, Lc, Data)
-        direction = 1; // Ingoing
-      } else if (lc + 6 == apduIn.length) {
-        // If total length equals to Lc+6 (CLA, INS, P1, P2, Lc, Data, Le)
-        direction = 3; // In and Outgoing
-      } else {
-        throw new IllegalArgumentException(
-            "APDU length doesn't match expected length from Lc value");
-      }
-    }
-    sendToSamCommandParam[apduIn.length + 2] = direction;
+    byte direction = determineDirection(apduIn);
     byte[] samResponse =
-        firmwareCommandSender.send(new FirmwareCommand(SEND_TO_SAM, sendToSamCommandParam));
+        firmwareCommandSender.send(new FirmwareCommand(SEND_TO_SAM, apduIn, slotNumber, direction));
+
     if (samResponse[0] == 0) {
-      return Arrays.copyOfRange(samResponse, 2, samResponse.length);
+      // Option: Return a wrapped response to avoid array copying, or change method's contract if
+      // possible
+      return Arrays.copyOfRange(samResponse, 2, samResponse.length); // If array copy is unavoidable
     }
-    throw new CardIOException("Unexpectec command status: " + HexUtil.toHex(samResponse[0]));
+    throw new CardIOException("Unexpected command status: " + HexUtil.toHex(samResponse[0]));
+  }
+
+  private byte determineDirection(byte[] apduIn) {
+    if (apduIn.length == 4) {
+      return 1; // Ingoing
+    }
+    if (apduIn.length <= 5) {
+      return 2; // Outgoing
+    }
+    // Handling more than 5 bytes in APDU
+    int lc = apduIn[4] & 0xFF;
+    if (lc + 5 == apduIn.length) {
+      return 1; // Ingoing
+    }
+    if (lc + 6 == apduIn.length) {
+      return 3; // In and Outgoing
+    }
+    throw new IllegalArgumentException("APDU length doesn't match expected length from Lc value");
   }
 
   @Override
@@ -133,5 +157,7 @@ class ParagonIDGen5xxContactReaderAdapter implements ParagonIDGen5xxContactReade
   }
 
   @Override
-  public void onUnregister() {}
+  public void onUnregister() {
+    /* Nothing to do here in this reader */
+  }
 }
