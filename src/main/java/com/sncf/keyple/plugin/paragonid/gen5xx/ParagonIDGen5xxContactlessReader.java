@@ -10,6 +10,7 @@ package com.sncf.keyple.plugin.paragonid.gen5xx;
 
 import javax.smartcardio.Card;
 import org.eclipse.keyple.core.common.KeypleReaderExtension;
+import org.eclipse.keyple.core.plugin.ReaderIOException;
 
 /**
  * Paragon ID GEN5XX contactless reader specific {@link KeypleReaderExtension}.
@@ -160,4 +161,10 @@ public interface ParagonIDGen5xxContactlessReader extends KeypleReaderExtension 
    * @since 1.0.0
    */
   ParagonIDGen5xxContactlessReader setDisconnectionMode(DisconnectionMode disconnectionMode);
+
+  String readFirmwareVersion();
+
+  byte[] readSerialNumber() throws ReaderIOException;
+
+  void writeSerialNumber(byte[] serialNumber) throws ReaderIOException;
 }

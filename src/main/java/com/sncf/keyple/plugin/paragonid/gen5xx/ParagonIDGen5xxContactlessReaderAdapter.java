@@ -8,6 +8,8 @@
  ************************************************************************************** */
 package com.sncf.keyple.plugin.paragonid.gen5xx;
 
+import static com.sncf.keyple.plugin.paragonid.gen5xx.FirmwareCscCommandId.SOFTWARE_VERSION;
+
 import java.util.concurrent.atomic.AtomicBoolean;
 import javax.smartcardio.*;
 import org.eclipse.keyple.core.plugin.CardIOException;
@@ -28,8 +30,23 @@ class ParagonIDGen5xxContactlessReaderAdapter
         CardRemovalWaiterBlockingSpi {
   private static final Logger logger =
       LoggerFactory.getLogger(ParagonIDGen5xxContactlessReaderAdapter.class);
+  private static final int SCARD_CTL_CODE_WINDOWS = 0x00310000 | (3500 << 2);
+  private static final int SCARD_CTL_CODE_OTHERS = 0x42000000 | 1;
+  private static final int SCARD_CTL_CODE;
+
+  static {
+    if (System.getProperty("os.name").toLowerCase().contains("win")) {
+      SCARD_CTL_CODE = SCARD_CTL_CODE_WINDOWS;
+    } else {
+      SCARD_CTL_CODE = SCARD_CTL_CODE_OTHERS;
+    }
+  }
+
+  private static final int CCID_SERIAL_NUMBER_LENGTH = 8;
+  private static final int CCID_SERIAL_NUMBER_EEPROM_OFFSET = 0x23;
   private final CardTerminal terminal;
-  private final boolean isWindows;
+
+  private final FirmwareCommandSender firmwareCommandSender;
   private Card card;
   private CardChannel channel;
   private String protocol = IsoProtocol.ANY.getValue();
@@ -53,8 +70,12 @@ class ParagonIDGen5xxContactlessReaderAdapter
 
   ParagonIDGen5xxContactlessReaderAdapter(CardTerminal terminal) {
     this.terminal = terminal;
-    isWindows = System.getProperty("os.name").toLowerCase().contains("win");
     name = terminal.getName();
+    firmwareCommandSender = new FirmwareCommandSender(this);
+  }
+
+  FirmwareCommandSender getFirmwareCommandSender() {
+    return firmwareCommandSender;
   }
 
   /**
@@ -377,6 +398,55 @@ class ParagonIDGen5xxContactlessReaderAdapter
     return this;
   }
 
+  @Override
+  public String readFirmwareVersion() {
+    byte[] firmwareVersionBytes;
+    try {
+      firmwareVersionBytes = firmwareCommandSender.send(new FirmwareCommand(SOFTWARE_VERSION));
+    } catch (ReaderIOException e) {
+      return null;
+    }
+    if (firmwareVersionBytes != null) {
+      return new String(firmwareVersionBytes);
+    } else {
+      return null;
+    }
+  }
+
+  @Override
+  public byte[] readSerialNumber() throws ReaderIOException {
+    byte[] serialNumber = new byte[CCID_SERIAL_NUMBER_LENGTH];
+    for (int i = 0; i < CCID_SERIAL_NUMBER_LENGTH; i++) {
+      byte[] firmwareResponse =
+          firmwareCommandSender.send(
+              new FirmwareCommand(
+                  FirmwareCscCommandId.READ_CONFIG_EEPROM,
+                  new byte[] {(byte) (CCID_SERIAL_NUMBER_EEPROM_OFFSET + i)}));
+      serialNumber[i] = firmwareResponse[1];
+    }
+    return serialNumber;
+  }
+
+  @Override
+  public void writeSerialNumber(byte[] serialNumber) throws ReaderIOException {
+    Assert.getInstance()
+        .notNull(serialNumber, "serialNumber")
+        .isEqual(serialNumber.length, 8, "serialNumber");
+
+    for (int i = 0; i < CCID_SERIAL_NUMBER_LENGTH; i++) {
+      byte[] firmwareResponse =
+          firmwareCommandSender.send(
+              new FirmwareCommand(
+                  FirmwareCscCommandId.WRITE_CONFIG_EEPROM,
+                  new byte[] {(byte) (CCID_SERIAL_NUMBER_EEPROM_OFFSET + i), serialNumber[i]}));
+      if (firmwareResponse[0] != 1) {
+        throw new ReaderIOException(
+            "Invalid execution status while writing serial number: "
+                + HexUtil.toHex(firmwareResponse[0]));
+      }
+    }
+  }
+
   /**
    * Transmit a control command
    *
@@ -389,23 +459,15 @@ class ParagonIDGen5xxContactlessReaderAdapter
     byte[] response;
     try {
       if (card != null) {
-        response = card.transmitControlCommand(SCARD_CTL_CODE(), command);
+        response = card.transmitControlCommand(SCARD_CTL_CODE, command);
       } else {
         Card virtualCard = terminal.connect("DIRECT");
-        response = virtualCard.transmitControlCommand(SCARD_CTL_CODE(), command);
+        response = virtualCard.transmitControlCommand(SCARD_CTL_CODE, command);
         virtualCard.disconnect(false);
       }
     } catch (CardException e) {
       throw new ReaderIOException("Reader failure.", e);
     }
     return response;
-  }
-
-  private int SCARD_CTL_CODE() {
-    if (isWindows) {
-      return 0x00310000 | (3500 << 2);
-    } else {
-      return 0x42000000 | 1;
-    }
   }
 }

@@ -8,20 +8,29 @@
  ************************************************************************************** */
 package com.sncf.keyple.plugin.paragonid.gen5xx;
 
-public enum FirmwareCscInstruction {
-  SOFTWARE_VERSION((byte) 0x01),
-  RESET_SAM((byte) 0x13),
-  SEND_TO_SAM((byte) 0x14),
-  SELECT_SAM((byte) 0x19),
-  SET_SAM_BAUDRATE_PPS((byte) 0x27);
+enum FirmwareCscCommandId {
+  WRITE_CONFIG_EEPROM((byte) 0x00, (byte) 0x07),
+  READ_CONFIG_EEPROM((byte) 0x00, (byte) 0x08),
 
+  SOFTWARE_VERSION((byte) 0x01, (byte) 0x01),
+  RESET_SAM((byte) 0x01, (byte) 0x13),
+  SEND_TO_SAM((byte) 0x01, (byte) 0x14),
+  SELECT_SAM((byte) 0x01, (byte) 0x19),
+  SET_SAM_BAUDRATE_PPS((byte) 0x01, (byte) 0x27);
+
+  private final byte classByte;
   private final byte instructionByte;
 
-  FirmwareCscInstruction(byte instructionByte) {
+  FirmwareCscCommandId(byte classByte, byte instructionByte) {
+    this.classByte = classByte;
     this.instructionByte = instructionByte;
   }
 
-  public byte getInstructionByte() {
+  byte getClassByte() {
+    return classByte;
+  }
+
+  byte getInstructionByte() {
     return instructionByte;
   }
 }

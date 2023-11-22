@@ -11,29 +11,29 @@ package com.sncf.keyple.plugin.paragonid.gen5xx;
 public class FirmwareCommand {
   private final byte[] commandBytes;
 
-  public FirmwareCommand(FirmwareCscInstruction cscInstruction, byte[] payload) {
+  public FirmwareCommand(FirmwareCscCommandId firmwareCscCommandId, byte[] payload) {
     // Command byte array initialization
     // First byte is 0, second is class byte, third is instruction byte, followed by the payload
     commandBytes = new byte[3 + payload.length];
     commandBytes[0] = 0; // protocol byte
-    commandBytes[1] = 1; // system class
-    commandBytes[2] = cscInstruction.getInstructionByte();
+    commandBytes[1] = firmwareCscCommandId.getClassByte();
+    commandBytes[2] = firmwareCscCommandId.getInstructionByte();
     System.arraycopy(payload, 0, commandBytes, 3, payload.length);
   }
 
-  public FirmwareCommand(FirmwareCscInstruction cscInstruction) {
-    this(cscInstruction, new byte[0]);
+  public FirmwareCommand(FirmwareCscCommandId firmwareCscCommandId) {
+    this(firmwareCscCommandId, new byte[0]);
   }
 
   public FirmwareCommand(
-      FirmwareCscInstruction cscInstruction, byte[] payload, byte slotNumber, byte direction) {
+      FirmwareCscCommandId firmwareCscCommandId, byte[] payload, byte slotNumber, byte direction) {
     // Command byte array initialization
     // First byte is 0, second is class byte, third is instruction byte, fourth is slot number,
     // fifth is the length of payload + 1, followed by the payload, and finally the direction
     commandBytes = new byte[6 + payload.length]; // 6 initial bytes + payload length
     commandBytes[0] = 0; // protocol byte
-    commandBytes[1] = 1; // system class
-    commandBytes[2] = cscInstruction.getInstructionByte();
+    commandBytes[1] = firmwareCscCommandId.getClassByte();
+    commandBytes[2] = firmwareCscCommandId.getInstructionByte();
     commandBytes[3] = slotNumber;
     commandBytes[4] = (byte) (payload.length + 1); // payload length + 1
     System.arraycopy(
