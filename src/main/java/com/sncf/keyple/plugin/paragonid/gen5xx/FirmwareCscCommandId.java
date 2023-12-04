@@ -16,7 +16,11 @@ enum FirmwareCscCommandId {
   RESET_SAM((byte) 0x01, (byte) 0x13),
   SEND_TO_SAM((byte) 0x01, (byte) 0x14),
   SELECT_SAM((byte) 0x01, (byte) 0x19),
-  SET_SAM_BAUDRATE_PPS((byte) 0x01, (byte) 0x27);
+  SET_SAM_BAUDRATE_PPS((byte) 0x01, (byte) 0x27),
+  READ_VASUP_VALUE((byte) 0x01, (byte) 0x50),
+  WRITE_VASUP_VALUE((byte) 0x01, (byte) 0x51),
+  READ_ECP_PROPERTIES((byte) 0x01, (byte) 0x52),
+  WRITE_ECP_PROPERTIES((byte) 0x01, (byte) 0x53);
 
   private final byte classByte;
   private final byte instructionByte;

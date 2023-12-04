@@ -162,9 +162,99 @@ public interface ParagonIDGen5xxContactlessReader extends KeypleReaderExtension 
    */
   ParagonIDGen5xxContactlessReader setDisconnectionMode(DisconnectionMode disconnectionMode);
 
+  /**
+   * Reads the firmware version of the device.
+   *
+   * @return The firmware version as a string.
+   * @since 1.0.0
+   */
   String readFirmwareVersion();
 
-  byte[] readSerialNumber() throws ReaderIOException;
+  /**
+   * Reads the CCID serial number of the device.
+   *
+   * @return The CCID serial number as an 8-byte long byte array.
+   * @throws ReaderIOException if there is an error reading the CCID serial number.
+   * @since 1.0.0
+   */
+  byte[] readCcidSerialNumber() throws ReaderIOException;
 
+  /**
+   * Writes the 8-byte long CCID serial number of the device.
+   *
+   * @param serialNumber The CCID serial number to be written, specified as an 8-byte long byte
+   *     array.
+   * @throws ReaderIOException if there is an error writing the CCID serial number.
+   * @since 1.0.0
+   */
   void writeSerialNumber(byte[] serialNumber) throws ReaderIOException;
+
+  /**
+   * Enumeration representing the different types of data storage. Used to specify whether data
+   * should be stored in a volatile or non-volatile manner.
+   *
+   * @since 1.0.0
+   */
+  enum StorageType {
+    /**
+     * Volatile storage in RAM. Data stored in volatile storage is lost when the device is turned
+     * off or restarted.
+     *
+     * @since 1.0.0
+     */
+    VOLATILE,
+
+    /**
+     * Non-volatile storage in EEPROM. Data stored in non-volatile storage is retained even after
+     * the device is turned off or restarted.
+     *
+     * @since 1.0.0
+     */
+    NON_VOLATILE
+  }
+
+  /**
+   * Reads the value of the VASUP (Value Added Service wake Up frame) from the device.
+   *
+   * @return The value of the VASUP as a byte array which ranges from 5 to 20 in size.
+   * @throws IllegalArgumentException if the argument is null.
+   * @throws ReaderIOException if there is an error reading the VASUP value.
+   * @since 1.0.0
+   */
+  byte[] readVasupValue(StorageType storageType) throws ReaderIOException;
+
+  /**
+   * Writes the value of the VASUP (Value Added Service wake Up frame) to the device.
+   *
+   * @param vasupValue The value of the VASUP to be written, represented as a byte array. Size of
+   *     this array should be between 5 and 20.
+   * @throws IllegalArgumentException if an argument is null or if the provided byte array is null,
+   *     less than 5 bytes, or more than 20 bytes.
+   * @throws ReaderIOException if there is an error writing the VASUP value.
+   * @since 1.0.0
+   */
+  void writeVasupValue(StorageType storageType, byte[] vasupValue) throws ReaderIOException;
+
+  /**
+   * Reads the ECP (Enhanced Contactless Polling) properties from the device.
+   *
+   * @return The ECP properties read from the device.
+   * @throws IllegalArgumentException if the argument is null.
+   * @throws ReaderIOException if there is an error reading the ECP properties.
+   * @since 1.0.0
+   * @see EcpProperties
+   */
+  EcpProperties readEcpProperties(StorageType storageType) throws ReaderIOException;
+
+  /**
+   * Writes the given ECP (Enhanced Contactless Polling) properties to the device.
+   *
+   * @param ecpProperties The EcpProperties object to write.
+   * @throws IllegalArgumentException if an argument is null.
+   * @throws ReaderIOException if there is an error writing the ECP properties.
+   * @since 1.0.0
+   * @see EcpProperties
+   */
+  void writeEcpProperties(StorageType storageType, EcpProperties ecpProperties)
+      throws ReaderIOException;
 }

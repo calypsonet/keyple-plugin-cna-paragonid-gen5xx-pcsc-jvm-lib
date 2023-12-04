@@ -43,36 +43,31 @@ class ParagonIDGen5xxPluginAdapter implements ParagonIDGen5xxPlugin, PluginSpi {
    */
   @Override
   public Set<ReaderSpi> searchAvailableReaders() throws PluginIOException {
-
     CardTerminals terminals = TerminalFactory.getDefault().terminals();
     try {
       for (CardTerminal terminal : terminals.list()) {
-        if (terminal.getName().toUpperCase().contains("ASK")) {
-          // terminal.
-          ParagonIDGen5xxContactlessReaderAdapter contactlessReader =
-              new ParagonIDGen5xxContactlessReaderAdapter(terminal);
-//          contactlessReader.writeSerialNumber(HexUtil.toByteArray("FFFFFFFFFFFFFFFF"));
-//          String firmwareVersion = contactlessReader.readFirmwareVersion();
-//          if (firmwareVersion == null) {
-//            continue;
-//          }
-//          logger.info("Firmware version: {}", firmwareVersion);
-//          contactlessReader.writeSerialNumber(HexUtil.toByteArray("FFFFFFFFFFFFFFFF"));
-//          byte[] serialNumber = contactlessReader.readSerialNumber();
-//          logger.info("Serial number: {}", HexUtil.toHex(serialNumber));
-          readerSpis.add(contactlessReader);
-          for (byte i = 1; i <= 4; i++) {
-            readerSpis.add(
-                new ParagonIDGen5xxContactReaderAdapter(
-                    i, contactlessReader.getName(), contactlessReader.getFirmwareCommandSender()));
-          }
+        // terminal.
+        ParagonIDGen5xxContactlessReaderAdapter contactlessReader =
+            new ParagonIDGen5xxContactlessReaderAdapter(terminal);
+        String firmwareVersion = contactlessReader.readFirmwareVersion();
+        if (firmwareVersion == null || !firmwareVersion.toUpperCase().contains("GEN5XX")) {
+          continue;
+        }
+        logger.info("Firmware version: {}", firmwareVersion);
+        byte[] serialNumber = contactlessReader.readCcidSerialNumber();
+        logger.info("CCID serial number: {}", HexUtil.toHex(serialNumber));
+        readerSpis.add(contactlessReader);
+        for (byte i = 1; i <= 4; i++) {
+          readerSpis.add(
+              new ParagonIDGen5xxContactReaderAdapter(
+                  i, contactlessReader.getName(), contactlessReader.getFirmwareCommandSender()));
         }
       }
     } catch (CardException e) {
       throw new PluginIOException("Error while getting the available readers", e);
-    } /*catch (ReaderIOException e) {
+    } catch (ReaderIOException e) {
       throw new PluginIOException("Error while reading the reader's serial number", e);
-    }*/
+    }
     return readerSpis;
   }
 

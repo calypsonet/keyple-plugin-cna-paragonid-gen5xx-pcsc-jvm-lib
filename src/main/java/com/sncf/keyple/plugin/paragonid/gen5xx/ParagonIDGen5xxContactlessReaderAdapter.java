@@ -9,10 +9,13 @@
 package com.sncf.keyple.plugin.paragonid.gen5xx;
 
 import static com.sncf.keyple.plugin.paragonid.gen5xx.FirmwareCscCommandId.SOFTWARE_VERSION;
+import static com.sncf.keyple.plugin.paragonid.gen5xx.ParagonIDGen5xxContactlessReader.StorageType.NON_VOLATILE;
 
+import java.util.Arrays;
 import java.util.concurrent.atomic.AtomicBoolean;
 import javax.smartcardio.*;
 import org.eclipse.keyple.core.plugin.CardIOException;
+import org.eclipse.keyple.core.plugin.PluginIOException;
 import org.eclipse.keyple.core.plugin.ReaderIOException;
 import org.eclipse.keyple.core.plugin.TaskCanceledException;
 import org.eclipse.keyple.core.plugin.spi.reader.observable.ObservableReaderSpi;
@@ -44,6 +47,8 @@ class ParagonIDGen5xxContactlessReaderAdapter
 
   private static final int CCID_SERIAL_NUMBER_LENGTH = 8;
   private static final int CCID_SERIAL_NUMBER_EEPROM_OFFSET = 0x23;
+  private static final int EHP_PARAMETER_EEPROM_OFFSET = 0x1A;
+  private static final int EHP_PARAMETER_LENGTH = 8;
   private final CardTerminal terminal;
 
   private final FirmwareCommandSender firmwareCommandSender;
@@ -67,8 +72,9 @@ class ParagonIDGen5xxContactlessReaderAdapter
   private static final long REMOVAL_LATENCY = 500;
   private final AtomicBoolean loopWaitCardRemoval = new AtomicBoolean();
   private final String name;
+  private byte[] ehpParameters;
 
-  ParagonIDGen5xxContactlessReaderAdapter(CardTerminal terminal) {
+  ParagonIDGen5xxContactlessReaderAdapter(CardTerminal terminal) throws PluginIOException {
     this.terminal = terminal;
     name = terminal.getName();
     firmwareCommandSender = new FirmwareCommandSender(this);
@@ -398,6 +404,11 @@ class ParagonIDGen5xxContactlessReaderAdapter
     return this;
   }
 
+  /**
+   * {@inheritDoc}
+   *
+   * @since 1.0.0
+   */
   @Override
   public String readFirmwareVersion() {
     byte[] firmwareVersionBytes;
@@ -413,35 +424,142 @@ class ParagonIDGen5xxContactlessReaderAdapter
     }
   }
 
+  /**
+   * {@inheritDoc}
+   *
+   * @since 1.0.0
+   */
   @Override
-  public byte[] readSerialNumber() throws ReaderIOException {
-    byte[] serialNumber = new byte[CCID_SERIAL_NUMBER_LENGTH];
-    for (int i = 0; i < CCID_SERIAL_NUMBER_LENGTH; i++) {
+  public byte[] readCcidSerialNumber() throws ReaderIOException {
+    return readFromEEPROM(CCID_SERIAL_NUMBER_EEPROM_OFFSET, CCID_SERIAL_NUMBER_LENGTH);
+  }
+
+  /**
+   * Reads data from the EEPROM starting from the specified index and returns it as an array of
+   * bytes.
+   *
+   * @param startIndex the starting index of the EEPROM to read from
+   * @param numBytes the number of bytes to read from the EEPROM
+   * @return an array of bytes containing the data read from the EEPROM
+   * @throws ReaderIOException if there are any issues reading from the EEPROM
+   */
+  private byte[] readFromEEPROM(int startIndex, int numBytes) throws ReaderIOException {
+    byte[] result = new byte[numBytes];
+    for (int i = 0; i < numBytes; i++) {
       byte[] firmwareResponse =
           firmwareCommandSender.send(
               new FirmwareCommand(
-                  FirmwareCscCommandId.READ_CONFIG_EEPROM,
-                  new byte[] {(byte) (CCID_SERIAL_NUMBER_EEPROM_OFFSET + i)}));
-      serialNumber[i] = firmwareResponse[1];
+                  FirmwareCscCommandId.READ_CONFIG_EEPROM, new byte[] {(byte) (startIndex + i)}));
+      result[i] = firmwareResponse[1];
     }
-    return serialNumber;
+    return result;
   }
 
+  /**
+   * {@inheritDoc}
+   *
+   * @since 1.0.0
+   */
   @Override
   public void writeSerialNumber(byte[] serialNumber) throws ReaderIOException {
     Assert.getInstance()
         .notNull(serialNumber, "serialNumber")
         .isEqual(serialNumber.length, 8, "serialNumber");
 
-    for (int i = 0; i < CCID_SERIAL_NUMBER_LENGTH; i++) {
+    writeToEEPROM(CCID_SERIAL_NUMBER_EEPROM_OFFSET, serialNumber);
+  }
+
+  /**
+   * {@inheritDoc}
+   *
+   * @since 1.0.0
+   */
+  @Override
+  public byte[] readVasupValue(StorageType storageType) throws ReaderIOException {
+    Assert.getInstance().notNull(storageType, "storageType");
+    byte[] firmwareResponse =
+        firmwareCommandSender.send(
+            new FirmwareCommand(
+                FirmwareCscCommandId.READ_VASUP_VALUE,
+                new byte[] {(byte) (storageType == NON_VOLATILE ? 0 : 1)}));
+    if(firmwareResponse.length < 7 || firmwareResponse.length > 22) {
+      throw new ReaderIOException("Bad length in response to read VASUP: "+firmwareResponse.length);
+    }
+    return Arrays.copyOfRange(firmwareResponse, 2, firmwareResponse.length);
+  }
+
+  /**
+   * {@inheritDoc}
+   *
+   * @since 1.0.0
+   */
+  @Override
+  public void writeVasupValue(StorageType storageType, byte[] vasupValue) throws ReaderIOException {
+    Assert.getInstance()
+        .notNull(storageType, "storageType")
+        .notNull(vasupValue, "vasupValue")
+        .isInRange(vasupValue.length, 5, 20, "vasupValue length");
+    byte[] firmwareData = new byte[2+vasupValue.length];
+    firmwareData[0] = (byte) (storageType == NON_VOLATILE ? 0 : 1);
+    firmwareData[1] = (byte) vasupValue.length;
+    System.arraycopy(vasupValue, 0, firmwareData, 2, vasupValue.length);
+    byte[] firmwareResponse =
+            firmwareCommandSender.send(
+                    new FirmwareCommand(
+                            FirmwareCscCommandId.WRITE_VASUP_VALUE,
+                            firmwareData));
+  }
+
+  /**
+   * {@inheritDoc}
+   *
+   * @since 1.0.0
+   */
+  @Override
+  public EcpProperties readEcpProperties(StorageType storageType) throws ReaderIOException {
+    Assert.getInstance().notNull(storageType, "storageType");
+    return null;
+  }
+
+  /**
+   * {@inheritDoc}
+   *
+   * @since 1.0.0
+   */
+  @Override
+  public void writeEcpProperties(StorageType storageType, EcpProperties ecpProperties)
+      throws ReaderIOException {
+    Assert.getInstance()
+        .notNull(storageType, "storageType")
+        .notNull(ecpProperties, "ecpProperties");
+  }
+
+  private void writeEhpParameter(int ehpParameterIndex, byte ehpParameterValue)
+      throws ReaderIOException {
+    writeToEEPROM(ehpParameterIndex, new byte[] {ehpParameterValue});
+  }
+
+  /**
+   * Writes data to EEPROM starting from the specified index.
+   *
+   * @param startIndex the starting index in EEPROM to write the data
+   * @param data the data to be written to EEPROM
+   * @throws ReaderIOException if there is an error while writing to EEPROM
+   */
+  private void writeToEEPROM(int startIndex, byte[] data) throws ReaderIOException {
+    Assert.getInstance().notNull(data, "data");
+
+    int dataLength = data.length;
+
+    for (int i = 0; i < dataLength; i++) {
       byte[] firmwareResponse =
           firmwareCommandSender.send(
               new FirmwareCommand(
                   FirmwareCscCommandId.WRITE_CONFIG_EEPROM,
-                  new byte[] {(byte) (CCID_SERIAL_NUMBER_EEPROM_OFFSET + i), serialNumber[i]}));
+                  new byte[] {(byte) (startIndex + i), data[i]}));
       if (firmwareResponse[0] != 1) {
         throw new ReaderIOException(
-            "Invalid execution status while writing serial number: "
+            "Invalid execution status while writing to EEPROM: "
                 + HexUtil.toHex(firmwareResponse[0]));
       }
     }
