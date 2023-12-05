@@ -8,9 +8,9 @@
  ************************************************************************************** */
 package com.sncf.keyple.plugin.paragonid.gen5xx;
 
+import java.io.IOException;
 import javax.smartcardio.Card;
 import org.eclipse.keyple.core.common.KeypleReaderExtension;
-import org.eclipse.keyple.core.plugin.ReaderIOException;
 
 /**
  * Paragon ID GEN5XX contactless reader specific {@link KeypleReaderExtension}.
@@ -166,28 +166,29 @@ public interface ParagonIDGen5xxContactlessReader extends KeypleReaderExtension 
    * Reads the firmware version of the device.
    *
    * @return The firmware version as a string.
+   * @throws IOException if there is an error reading the firmware version.
    * @since 1.0.0
    */
-  String readFirmwareVersion();
+  String readFirmwareVersion() throws IOException;
 
   /**
    * Reads the CCID serial number of the device.
    *
    * @return The CCID serial number as an 8-byte long byte array.
-   * @throws ReaderIOException if there is an error reading the CCID serial number.
+   * @throws IOException if there is an error reading the CCID serial number.
    * @since 1.0.0
    */
-  byte[] readCcidSerialNumber() throws ReaderIOException;
+  byte[] readCcidSerialNumber() throws IOException;
 
   /**
    * Writes the 8-byte long CCID serial number of the device.
    *
    * @param serialNumber The CCID serial number to be written, specified as an 8-byte long byte
    *     array.
-   * @throws ReaderIOException if there is an error writing the CCID serial number.
+   * @throws IOException if there is an error writing the CCID serial number.
    * @since 1.0.0
    */
-  void writeSerialNumber(byte[] serialNumber) throws ReaderIOException;
+  void writeSerialNumber(byte[] serialNumber) throws IOException;
 
   /**
    * Enumeration representing the different types of data storage. Used to specify whether data
@@ -218,10 +219,10 @@ public interface ParagonIDGen5xxContactlessReader extends KeypleReaderExtension 
    *
    * @return The value of the VASUP as a byte array which ranges from 5 to 20 in size.
    * @throws IllegalArgumentException if the argument is null.
-   * @throws ReaderIOException if there is an error reading the VASUP value.
+   * @throws IOException if there is an error reading the VASUP value.
    * @since 1.0.0
    */
-  byte[] readVasupValue(StorageType storageType) throws ReaderIOException;
+  byte[] readVasupValue(StorageType storageType) throws IOException;
 
   /**
    * Writes the value of the VASUP (Value Added Service wake Up frame) to the device.
@@ -230,31 +231,30 @@ public interface ParagonIDGen5xxContactlessReader extends KeypleReaderExtension 
    *     this array should be between 5 and 20.
    * @throws IllegalArgumentException if an argument is null or if the provided byte array is null,
    *     less than 5 bytes, or more than 20 bytes.
-   * @throws ReaderIOException if there is an error writing the VASUP value.
+   * @throws IOException if there is an error writing the VASUP value.
    * @since 1.0.0
    */
-  void writeVasupValue(StorageType storageType, byte[] vasupValue) throws ReaderIOException;
+  void writeVasupValue(StorageType storageType, byte[] vasupValue) throws IOException;
 
   /**
    * Reads the ECP (Enhanced Contactless Polling) properties from the device.
    *
    * @return The ECP properties read from the device.
    * @throws IllegalArgumentException if the argument is null.
-   * @throws ReaderIOException if there is an error reading the ECP properties.
+   * @throws IOException if there is an error reading the ECP properties.
    * @since 1.0.0
    * @see EcpProperties
    */
-  EcpProperties readEcpProperties(StorageType storageType) throws ReaderIOException;
+  EcpProperties readEcpProperties(StorageType storageType) throws IOException;
 
   /**
    * Writes the given ECP (Enhanced Contactless Polling) properties to the device.
    *
    * @param ecpProperties The EcpProperties object to write.
    * @throws IllegalArgumentException if an argument is null.
-   * @throws ReaderIOException if there is an error writing the ECP properties.
+   * @throws IOException if there is an error writing the ECP properties.
    * @since 1.0.0
    * @see EcpProperties
    */
-  void writeEcpProperties(StorageType storageType, EcpProperties ecpProperties)
-      throws ReaderIOException;
+  void writeEcpProperties(StorageType storageType, EcpProperties ecpProperties) throws IOException;
 }

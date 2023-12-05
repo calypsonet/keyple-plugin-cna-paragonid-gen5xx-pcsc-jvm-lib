@@ -11,6 +11,7 @@ package com.sncf.keyple.plugin.paragonid.gen5xx;
 import static com.sncf.keyple.plugin.paragonid.gen5xx.FirmwareCscCommandId.SOFTWARE_VERSION;
 import static com.sncf.keyple.plugin.paragonid.gen5xx.ParagonIDGen5xxContactlessReader.StorageType.NON_VOLATILE;
 
+import java.io.IOException;
 import java.util.Arrays;
 import java.util.concurrent.atomic.AtomicBoolean;
 import javax.smartcardio.*;
@@ -410,18 +411,14 @@ class ParagonIDGen5xxContactlessReaderAdapter
    * @since 1.0.0
    */
   @Override
-  public String readFirmwareVersion() {
+  public String readFirmwareVersion() throws IOException {
     byte[] firmwareVersionBytes;
     try {
       firmwareVersionBytes = firmwareCommandSender.send(new FirmwareCommand(SOFTWARE_VERSION));
     } catch (ReaderIOException e) {
-      return null;
+      throw new IOException("An error occurred while reading firmware version", e);
     }
-    if (firmwareVersionBytes != null) {
-      return new String(firmwareVersionBytes);
-    } else {
-      return null;
-    }
+    return new String(firmwareVersionBytes);
   }
 
   /**
@@ -430,7 +427,7 @@ class ParagonIDGen5xxContactlessReaderAdapter
    * @since 1.0.0
    */
   @Override
-  public byte[] readCcidSerialNumber() throws ReaderIOException {
+  public byte[] readCcidSerialNumber() throws IOException {
     return readFromEEPROM(CCID_SERIAL_NUMBER_EEPROM_OFFSET, CCID_SERIAL_NUMBER_LENGTH);
   }
 
@@ -441,15 +438,20 @@ class ParagonIDGen5xxContactlessReaderAdapter
    * @param startIndex the starting index of the EEPROM to read from
    * @param numBytes the number of bytes to read from the EEPROM
    * @return an array of bytes containing the data read from the EEPROM
-   * @throws ReaderIOException if there are any issues reading from the EEPROM
+   * @throws IOException if there are any issues reading from the EEPROM
    */
-  private byte[] readFromEEPROM(int startIndex, int numBytes) throws ReaderIOException {
+  private byte[] readFromEEPROM(int startIndex, int numBytes) throws IOException {
     byte[] result = new byte[numBytes];
     for (int i = 0; i < numBytes; i++) {
-      byte[] firmwareResponse =
-          firmwareCommandSender.send(
-              new FirmwareCommand(
-                  FirmwareCscCommandId.READ_CONFIG_EEPROM, new byte[] {(byte) (startIndex + i)}));
+      byte[] firmwareResponse = new byte[0];
+      try {
+        firmwareResponse =
+            firmwareCommandSender.send(
+                new FirmwareCommand(
+                    FirmwareCscCommandId.READ_CONFIG_EEPROM, new byte[] {(byte) (startIndex + i)}));
+      } catch (ReaderIOException e) {
+        throw new IOException("An error occurred while reading device EEPROM", e);
+      }
       result[i] = firmwareResponse[1];
     }
     return result;
@@ -461,7 +463,7 @@ class ParagonIDGen5xxContactlessReaderAdapter
    * @since 1.0.0
    */
   @Override
-  public void writeSerialNumber(byte[] serialNumber) throws ReaderIOException {
+  public void writeSerialNumber(byte[] serialNumber) throws IOException {
     Assert.getInstance()
         .notNull(serialNumber, "serialNumber")
         .isEqual(serialNumber.length, 8, "serialNumber");
@@ -475,15 +477,20 @@ class ParagonIDGen5xxContactlessReaderAdapter
    * @since 1.0.0
    */
   @Override
-  public byte[] readVasupValue(StorageType storageType) throws ReaderIOException {
+  public byte[] readVasupValue(StorageType storageType) throws IOException {
     Assert.getInstance().notNull(storageType, "storageType");
-    byte[] firmwareResponse =
-        firmwareCommandSender.send(
-            new FirmwareCommand(
-                FirmwareCscCommandId.READ_VASUP_VALUE,
-                new byte[] {(byte) (storageType == NON_VOLATILE ? 0 : 1)}));
-    if(firmwareResponse.length < 7 || firmwareResponse.length > 22) {
-      throw new ReaderIOException("Bad length in response to read VASUP: "+firmwareResponse.length);
+    byte[] firmwareResponse = new byte[0];
+    try {
+      firmwareResponse =
+          firmwareCommandSender.send(
+              new FirmwareCommand(
+                  FirmwareCscCommandId.READ_VASUP_VALUE,
+                  new byte[] {(byte) (storageType == NON_VOLATILE ? 0 : 1)}));
+    } catch (ReaderIOException e) {
+      throw new IOException("An error occurred while reading VASUP value", e);
+    }
+    if (firmwareResponse.length < 7 || firmwareResponse.length > 22) {
+      throw new IOException("Bad length in response to read VASUP: " + firmwareResponse.length);
     }
     return Arrays.copyOfRange(firmwareResponse, 2, firmwareResponse.length);
   }
@@ -494,20 +501,22 @@ class ParagonIDGen5xxContactlessReaderAdapter
    * @since 1.0.0
    */
   @Override
-  public void writeVasupValue(StorageType storageType, byte[] vasupValue) throws ReaderIOException {
+  public void writeVasupValue(StorageType storageType, byte[] vasupValue) throws IOException {
     Assert.getInstance()
         .notNull(storageType, "storageType")
         .notNull(vasupValue, "vasupValue")
         .isInRange(vasupValue.length, 5, 20, "vasupValue length");
-    byte[] firmwareData = new byte[2+vasupValue.length];
+    byte[] firmwareData = new byte[2 + vasupValue.length];
     firmwareData[0] = (byte) (storageType == NON_VOLATILE ? 0 : 1);
     firmwareData[1] = (byte) vasupValue.length;
     System.arraycopy(vasupValue, 0, firmwareData, 2, vasupValue.length);
-    byte[] firmwareResponse =
-            firmwareCommandSender.send(
-                    new FirmwareCommand(
-                            FirmwareCscCommandId.WRITE_VASUP_VALUE,
-                            firmwareData));
+    try {
+      byte[] firmwareResponse =
+          firmwareCommandSender.send(
+              new FirmwareCommand(FirmwareCscCommandId.WRITE_VASUP_VALUE, firmwareData));
+    } catch (ReaderIOException e) {
+      throw new IOException("An error occurred while writing VASUP value", e);
+    }
   }
 
   /**
@@ -516,7 +525,7 @@ class ParagonIDGen5xxContactlessReaderAdapter
    * @since 1.0.0
    */
   @Override
-  public EcpProperties readEcpProperties(StorageType storageType) throws ReaderIOException {
+  public EcpProperties readEcpProperties(StorageType storageType) throws IOException {
     Assert.getInstance().notNull(storageType, "storageType");
     return null;
   }
@@ -528,14 +537,13 @@ class ParagonIDGen5xxContactlessReaderAdapter
    */
   @Override
   public void writeEcpProperties(StorageType storageType, EcpProperties ecpProperties)
-      throws ReaderIOException {
+      throws IOException {
     Assert.getInstance()
         .notNull(storageType, "storageType")
         .notNull(ecpProperties, "ecpProperties");
   }
 
-  private void writeEhpParameter(int ehpParameterIndex, byte ehpParameterValue)
-      throws ReaderIOException {
+  private void writeEhpParameter(int ehpParameterIndex, byte ehpParameterValue) throws IOException {
     writeToEEPROM(ehpParameterIndex, new byte[] {ehpParameterValue});
   }
 
@@ -544,22 +552,27 @@ class ParagonIDGen5xxContactlessReaderAdapter
    *
    * @param startIndex the starting index in EEPROM to write the data
    * @param data the data to be written to EEPROM
-   * @throws ReaderIOException if there is an error while writing to EEPROM
+   * @throws IOException if there is an error while writing to EEPROM
    */
-  private void writeToEEPROM(int startIndex, byte[] data) throws ReaderIOException {
+  private void writeToEEPROM(int startIndex, byte[] data) throws IOException {
     Assert.getInstance().notNull(data, "data");
 
     int dataLength = data.length;
 
     for (int i = 0; i < dataLength; i++) {
-      byte[] firmwareResponse =
-          firmwareCommandSender.send(
-              new FirmwareCommand(
-                  FirmwareCscCommandId.WRITE_CONFIG_EEPROM,
-                  new byte[] {(byte) (startIndex + i), data[i]}));
+      byte[] firmwareResponse = new byte[0];
+      try {
+        firmwareResponse =
+            firmwareCommandSender.send(
+                new FirmwareCommand(
+                    FirmwareCscCommandId.WRITE_CONFIG_EEPROM,
+                    new byte[] {(byte) (startIndex + i), data[i]}));
+      } catch (ReaderIOException e) {
+        throw new IOException("An error occurred while writing device EEPROM", e);
+      }
       if (firmwareResponse[0] != 1) {
-        throw new ReaderIOException(
-            "Invalid execution status while writing to EEPROM: "
+        throw new IOException(
+            "Invalid execution status while writing device EEPROM: "
                 + HexUtil.toHex(firmwareResponse[0]));
       }
     }

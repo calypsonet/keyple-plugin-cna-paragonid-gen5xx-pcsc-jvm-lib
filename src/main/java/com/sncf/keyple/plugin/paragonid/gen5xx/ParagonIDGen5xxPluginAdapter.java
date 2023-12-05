@@ -8,6 +8,7 @@
  ************************************************************************************** */
 package com.sncf.keyple.plugin.paragonid.gen5xx;
 
+import java.io.IOException;
 import java.util.HashSet;
 import java.util.Set;
 import javax.smartcardio.CardException;
@@ -15,10 +16,8 @@ import javax.smartcardio.CardTerminal;
 import javax.smartcardio.CardTerminals;
 import javax.smartcardio.TerminalFactory;
 import org.eclipse.keyple.core.plugin.PluginIOException;
-import org.eclipse.keyple.core.plugin.ReaderIOException;
 import org.eclipse.keyple.core.plugin.spi.PluginSpi;
 import org.eclipse.keyple.core.plugin.spi.reader.ReaderSpi;
-import org.eclipse.keyple.core.util.HexUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -46,16 +45,21 @@ class ParagonIDGen5xxPluginAdapter implements ParagonIDGen5xxPlugin, PluginSpi {
     CardTerminals terminals = TerminalFactory.getDefault().terminals();
     try {
       for (CardTerminal terminal : terminals.list()) {
-        // terminal.
         ParagonIDGen5xxContactlessReaderAdapter contactlessReader =
             new ParagonIDGen5xxContactlessReaderAdapter(terminal);
-        String firmwareVersion = contactlessReader.readFirmwareVersion();
-        if (firmwareVersion == null || !firmwareVersion.toUpperCase().contains("GEN5XX")) {
+        String firmwareVersion;
+        try {
+          firmwareVersion = contactlessReader.readFirmwareVersion();
+        } catch (IOException e) {
+          // not a compliant reader
+          continue;
+        }
+        if (!firmwareVersion.toUpperCase().contains("GEN5XX")) {
+          // bad reader type
+          logger.error("Bad reader version string: " + firmwareVersion);
           continue;
         }
         logger.info("Firmware version: {}", firmwareVersion);
-        byte[] serialNumber = contactlessReader.readCcidSerialNumber();
-        logger.info("CCID serial number: {}", HexUtil.toHex(serialNumber));
         readerSpis.add(contactlessReader);
         for (byte i = 1; i <= 4; i++) {
           readerSpis.add(
@@ -65,8 +69,6 @@ class ParagonIDGen5xxPluginAdapter implements ParagonIDGen5xxPlugin, PluginSpi {
       }
     } catch (CardException e) {
       throw new PluginIOException("Error while getting the available readers", e);
-    } catch (ReaderIOException e) {
-      throw new PluginIOException("Error while reading the reader's serial number", e);
     }
     return readerSpis;
   }
