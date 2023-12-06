@@ -27,6 +27,10 @@ import org.eclipse.keyple.core.util.HexUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+/**
+ * Implementation of {@link ParagonIDGen5xxContactlessReader}.
+ * @since 1.0.0
+ */
 class ParagonIDGen5xxContactlessReaderAdapter
     implements ParagonIDGen5xxContactlessReader,
         ObservableReaderSpi,
@@ -73,12 +77,21 @@ class ParagonIDGen5xxContactlessReaderAdapter
   private final AtomicBoolean loopWaitCardRemoval = new AtomicBoolean();
   private final String name;
 
-  ParagonIDGen5xxContactlessReaderAdapter(CardTerminal terminal) throws PluginIOException {
+  /**
+   * Constructor
+   * @param terminal The smartcard.io card terminal.
+   */
+  ParagonIDGen5xxContactlessReaderAdapter(CardTerminal terminal) {
     this.terminal = terminal;
     name = terminal.getName();
     firmwareCommandSender = new FirmwareCommandSender(this);
   }
 
+  /**
+   * Return the {@link FirmwareCommandSender} associated with this reader.
+   * @return A not null {@link FirmwareCommandSender}.
+   * @since 1.0.0
+   */
   FirmwareCommandSender getFirmwareCommandSender() {
     return firmwareCommandSender;
   }
@@ -604,6 +617,7 @@ class ParagonIDGen5xxContactlessReaderAdapter
    * @param command The command payload.
    * @return the response from the reader
    * @throws ReaderIOException If the communication with the reader failed.
+   * @since 1.0.0
    */
   byte[] transmitControlCommand(byte[] command) throws ReaderIOException {
     Assert.getInstance().notNull(command, "command");

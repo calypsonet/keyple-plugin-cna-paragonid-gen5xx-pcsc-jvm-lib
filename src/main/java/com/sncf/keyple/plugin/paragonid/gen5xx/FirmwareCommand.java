@@ -8,9 +8,22 @@
  ************************************************************************************** */
 package com.sncf.keyple.plugin.paragonid.gen5xx;
 
+/**
+ * Represents a firmware command.
+ *
+ * @since 1.0.0
+ */
 class FirmwareCommand {
+
   private final byte[] commandBytes;
 
+  /**
+   * Constructs a new firmware command with the specified command identifier and payload.
+   *
+   * @param firmwareCscCommandId The command identifier.
+   * @param payload The byte array payload for the command.
+   * @since 1.0.0
+   */
   FirmwareCommand(FirmwareCscCommandId firmwareCscCommandId, byte[] payload) {
     // Command byte array initialization
     // First byte is 0, second is class byte, third is instruction byte, followed by the payload
@@ -21,10 +34,28 @@ class FirmwareCommand {
     System.arraycopy(payload, 0, commandBytes, 3, payload.length);
   }
 
+  /**
+   * Constructs a new firmware command with the specified command identifier and no payload.
+   *
+   * @param firmwareCscCommandId The command identifier.
+   * @since 1.0.0
+   */
   FirmwareCommand(FirmwareCscCommandId firmwareCscCommandId) {
     this(firmwareCscCommandId, new byte[0]);
   }
 
+  /**
+   * Constructs a new firmware command with the specified command identifier, payload, SAM slot
+   * number, and direction.
+   *
+   * <p>This constructor is dedicated to SAM commands.
+   *
+   * @param firmwareCscCommandId The command identifier.
+   * @param payload The byte array payload for the command.
+   * @param slotNumber The SAM slot number.
+   * @param direction The direction byte.
+   * @since 1.0.0
+   */
   FirmwareCommand(
       FirmwareCscCommandId firmwareCscCommandId, byte[] payload, byte slotNumber, byte direction) {
     // Command byte array initialization
@@ -41,6 +72,12 @@ class FirmwareCommand {
     commandBytes[5 + payload.length] = direction; // direction is the last byte
   }
 
+  /**
+   * Retrieves the command bytes of this firmware command.
+   *
+   * @return The byte array to be sent to the device.
+   * @since 1.0.0
+   */
   byte[] getCommandBytes() {
     return commandBytes;
   }
