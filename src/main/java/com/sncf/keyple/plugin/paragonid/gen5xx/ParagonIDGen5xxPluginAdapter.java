@@ -45,32 +45,37 @@ class ParagonIDGen5xxPluginAdapter implements ParagonIDGen5xxPlugin, PluginSpi {
     CardTerminals terminals = TerminalFactory.getDefault().terminals();
     try {
       for (CardTerminal terminal : terminals.list()) {
-        ParagonIDGen5xxContactlessReaderAdapter contactlessReader =
-            new ParagonIDGen5xxContactlessReaderAdapter(terminal);
-        String firmwareVersion;
-        try {
-          firmwareVersion = contactlessReader.readFirmwareVersion();
-        } catch (IOException e) {
-          // not a compliant reader
-          continue;
-        }
-        if (!firmwareVersion.toUpperCase().contains("GEN5XX")) {
-          // bad reader type
-          logger.error("Bad reader version string: " + firmwareVersion);
-          continue;
-        }
-        logger.info("Firmware version: {}", firmwareVersion);
-        readerSpis.add(contactlessReader);
-        for (byte i = 1; i <= 4; i++) {
-          readerSpis.add(
-              new ParagonIDGen5xxContactReaderAdapter(
-                  i, contactlessReader.getName(), contactlessReader.getFirmwareCommandSender()));
-        }
+        processTerminal(terminal);
       }
     } catch (CardException e) {
+      logger.error("Error while getting the available readers", e);
       throw new PluginIOException("Error while getting the available readers", e);
     }
     return readerSpis;
+  }
+
+  private void processTerminal(CardTerminal terminal) throws PluginIOException {
+    ParagonIDGen5xxContactlessReaderAdapter contactlessReader =
+        new ParagonIDGen5xxContactlessReaderAdapter(terminal);
+    String firmwareVersion;
+    try {
+      firmwareVersion = contactlessReader.readFirmwareVersion();
+    } catch (IOException e) {
+      // not a compliant reader
+      return;
+    }
+    if (!firmwareVersion.toUpperCase().contains("GEN5XX")) {
+      // bad reader type
+      logger.error("Bad reader version string: {}", firmwareVersion);
+      return;
+    }
+    logger.info("Firmware version: {}", firmwareVersion);
+    readerSpis.add(contactlessReader);
+    for (byte i = 1; i <= 4; i++) {
+      readerSpis.add(
+          new ParagonIDGen5xxContactReaderAdapter(
+              i, contactlessReader.getName(), contactlessReader.getFirmwareCommandSender()));
+    }
   }
 
   /**
@@ -79,5 +84,7 @@ class ParagonIDGen5xxPluginAdapter implements ParagonIDGen5xxPlugin, PluginSpi {
    * @since 1.0.0
    */
   @Override
-  public void onUnregister() {}
+  public void onUnregister() {
+    // NO OPERATION
+  }
 }

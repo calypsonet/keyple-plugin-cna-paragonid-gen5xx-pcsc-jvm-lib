@@ -217,6 +217,7 @@ public interface ParagonIDGen5xxContactlessReader extends KeypleReaderExtension 
   /**
    * Reads the value of the VASUP (Value Added Service wake Up frame) from the device.
    *
+   * @param storageType The type of storage.
    * @return The value of the VASUP as a byte array which ranges from 5 to 20 in size.
    * @throws IllegalArgumentException if the argument is null.
    * @throws IOException if there is an error reading the VASUP value.
@@ -227,6 +228,7 @@ public interface ParagonIDGen5xxContactlessReader extends KeypleReaderExtension 
   /**
    * Writes the value of the VASUP (Value Added Service wake Up frame) to the device.
    *
+   * @param storageType The type of storage.
    * @param vasupValue The value of the VASUP to be written, represented as a byte array. Size of
    *     this array should be between 5 and 20.
    * @throws IllegalArgumentException if an argument is null or if the provided byte array is null,
@@ -239,6 +241,7 @@ public interface ParagonIDGen5xxContactlessReader extends KeypleReaderExtension 
   /**
    * Reads the ECP (Enhanced Contactless Polling) properties from the device.
    *
+   * @param storageType The type of storage.
    * @return The ECP properties read from the device.
    * @throws IllegalArgumentException if the argument is null.
    * @throws IOException if there is an error reading the ECP properties.
@@ -250,6 +253,7 @@ public interface ParagonIDGen5xxContactlessReader extends KeypleReaderExtension 
   /**
    * Writes the given ECP (Enhanced Contactless Polling) properties to the device.
    *
+   * @param storageType The type of storage.
    * @param ecpProperties The EcpProperties object to write.
    * @throws IllegalArgumentException if an argument is null.
    * @throws IOException if there is an error writing the ECP properties.

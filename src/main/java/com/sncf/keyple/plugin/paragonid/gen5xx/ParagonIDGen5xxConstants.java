@@ -8,6 +8,20 @@
  ************************************************************************************** */
 package com.sncf.keyple.plugin.paragonid.gen5xx;
 
+/**
+ * Provides constant values for the plugin.
+ *
+ * @since 1.0.0
+ */
 public class ParagonIDGen5xxConstants {
+
+  /** Private constructor */
+  ParagonIDGen5xxConstants() {}
+
+  /**
+   * The plugin identification string.
+   *
+   * @since 1.0.0
+   */
   public static final String PLUGIN_NAME = "PARAGON_ID_GEN5XX";
 }

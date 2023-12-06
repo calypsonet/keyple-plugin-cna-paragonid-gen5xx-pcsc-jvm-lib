@@ -8,10 +8,10 @@
  ************************************************************************************** */
 package com.sncf.keyple.plugin.paragonid.gen5xx;
 
-public class FirmwareCommand {
+class FirmwareCommand {
   private final byte[] commandBytes;
 
-  public FirmwareCommand(FirmwareCscCommandId firmwareCscCommandId, byte[] payload) {
+  FirmwareCommand(FirmwareCscCommandId firmwareCscCommandId, byte[] payload) {
     // Command byte array initialization
     // First byte is 0, second is class byte, third is instruction byte, followed by the payload
     commandBytes = new byte[3 + payload.length];
@@ -21,11 +21,11 @@ public class FirmwareCommand {
     System.arraycopy(payload, 0, commandBytes, 3, payload.length);
   }
 
-  public FirmwareCommand(FirmwareCscCommandId firmwareCscCommandId) {
+  FirmwareCommand(FirmwareCscCommandId firmwareCscCommandId) {
     this(firmwareCscCommandId, new byte[0]);
   }
 
-  public FirmwareCommand(
+  FirmwareCommand(
       FirmwareCscCommandId firmwareCscCommandId, byte[] payload, byte slotNumber, byte direction) {
     // Command byte array initialization
     // First byte is 0, second is class byte, third is instruction byte, fourth is slot number,
@@ -41,7 +41,7 @@ public class FirmwareCommand {
     commandBytes[5 + payload.length] = direction; // direction is the last byte
   }
 
-  public byte[] getCommandBytes() {
+  byte[] getCommandBytes() {
     return commandBytes;
   }
 }

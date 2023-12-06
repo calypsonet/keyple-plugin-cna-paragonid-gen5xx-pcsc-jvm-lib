@@ -19,73 +19,116 @@ import org.eclipse.keyple.core.util.Assert;
  * @since 1.0.0
  */
 public class EcpProperties {
-  private final VasupA vasupA;
-  private final VasupB vasupB;
+  private final VasupConfig vasupConfigA;
+  private final VasupConfig vasupConfigB;
 
   /**
-   * {@code VasupA} is an enumeration representing the different possible settings of VASUP type A
-   * in a polling loop.
+   * {@code VasupConfig} is an enumeration representing the different possible settings of VASUP
+   * (type A or B) in a polling loop.
    *
    * @since 1.0.0
    */
-  public enum VasupA {
-    /** No VASUP frame in type A within the polling loop. */
+  public enum VasupConfig {
+    /** No VASUP frame within the polling loop. */
     DISABLED,
-    /** Insert VASUP frame in type A within the polling loop, no RF reset is performed. */
+    /** Insert VASUP frame within the polling loop, no RF reset is performed. */
     ENABLED,
     /**
-     * Insert VASUP frame in type A within the polling loop, an RF reset is performed after the
-     * VASUP frame.
+     * Insert VASUP frame within the polling loop, an RF reset is performed after the VASUP frame.
      */
     ENABLED_WITH_RESET_AFTER
   }
 
   /**
-   * {@code VasupB} is an enumeration representing the different possible settings of VASUP type B
-   * in a polling loop.
+   * Constructs a new instance of the EcpProperties class with the given {@link VasupConfig} for
+   * type A and B.
    *
-   * @since 1.0.0
-   */
-  public enum VasupB {
-    /** No VASUP frame in type B within the polling loop. */
-    DISABLED,
-    /** Insert VASUP frame in type B within the polling loop, no RF reset is performed. */
-    ENABLED,
-    /**
-     * Insert VASUP frame in type B within the polling loop, an RF reset is performed after the
-     * VASUP frame.
-     */
-    ENABLED_WITH_RESET_AFTER
-  }
-
-  /**
-   * Constructs a new instance of the EcpProperties class with the given VasupA and VasupB enums.
-   *
-   * @param vasupA An instance of the VasupA enum.
-   * @param vasupB An instance of the VasupB enum.
+   * @param vasupConfigA An instance of the {@link VasupConfig} enum.
+   * @param vasupConfigB An instance of the {@link VasupConfig} enum.
    * @throws IllegalArgumentException if one of the arguments is null.
+   * @since 1.0.0
    */
-  public EcpProperties(VasupA vasupA, VasupB vasupB) {
-    Assert.getInstance().notNull(vasupA, "vasupA").notNull(vasupB, "vasupB");
-    this.vasupA = vasupA;
-    this.vasupB = vasupB;
+  public EcpProperties(VasupConfig vasupConfigA, VasupConfig vasupConfigB) {
+    Assert.getInstance()
+        .notNull(vasupConfigA, "vasupConfigA")
+        .notNull(vasupConfigB, "vasupConfigB");
+    this.vasupConfigA = vasupConfigA;
+    this.vasupConfigB = vasupConfigB;
+  }
+
+  /**
+   * Constructs a new instance of the EcpProperties class using the status bytes for Vasup
+   * configurations for type A and B. This constructor translates the provided byte values into
+   * {@link VasupConfig} instances by interpreting the bits in the bytes to determine the Vasup
+   * configurations. The first byte is used for the configuration of type A, and the second byte is
+   * for the configuration of type B.
+   *
+   * @param vasupStatusByteA The status byte representing the Vasup configuration for type A.
+   * @param vasupStatusByteB The status byte representing the Vasup configuration for type B.
+   * @throws IllegalArgumentException if the byte values do not represent valid Vasup
+   *     configurations.
+   */
+  EcpProperties(byte vasupStatusByteA, byte vasupStatusByteB) {
+    this.vasupConfigA = getVasupConfigFromStatusByte(vasupStatusByteA);
+    this.vasupConfigB = getVasupConfigFromStatusByte(vasupStatusByteB);
   }
 
   /**
    * Returns the VasupA enum value.
    *
    * @return the VasupA enum value.
+   * @since 1.0.0
    */
-  VasupA getVasupA() {
-    return vasupA;
+  public VasupConfig getVasupConfigA() {
+    return vasupConfigA;
   }
 
   /**
    * Returns the VasupB enum value.
    *
    * @return the VasupB enum value.
+   * @since 1.0.0
    */
-  VasupB getVasupB() {
-    return vasupB;
+  public VasupConfig getVasupConfigB() {
+    return vasupConfigB;
+  }
+
+  /**
+   * Converts a {@link VasupConfig} enum value into its corresponding status byte representation.
+   *
+   * @param config The {@link VasupConfig} enum value to convert.
+   * @return The byte representation of the given {@link VasupConfig} value.
+   * @since 1.0.0
+   */
+  static byte getStatusByteFromVasupConfig(VasupConfig config) {
+    switch (config) {
+      case DISABLED:
+        return 0b00000000; // Both bit 0 and bit 1 are 0
+      case ENABLED:
+        return 0b00000001; // Bit 0 is 1, bit 1 is 0
+      case ENABLED_WITH_RESET_AFTER:
+        return 0b00000011; // Both bit 0 and bit 1 are 1
+      default:
+        throw new IllegalArgumentException("Unknown VasupConfig: " + config);
+    }
+  }
+
+  /**
+   * Return the VASUP configuration from the status byte provided by the reader.
+   *
+   * @param statusByte The status byte.
+   * @return The VASUP configuration.
+   */
+  private VasupConfig getVasupConfigFromStatusByte(byte statusByte) {
+    boolean isVasupEnabled = (statusByte & 0b00000001) != 0;
+    boolean isResetRequired = (statusByte & 0b00000010) != 0;
+
+    if (!isVasupEnabled) {
+      return VasupConfig.DISABLED;
+    } else if (isResetRequired) {
+      return VasupConfig.ENABLED_WITH_RESET_AFTER;
+    } else {
+      return VasupConfig.ENABLED;
+    }
   }
 }

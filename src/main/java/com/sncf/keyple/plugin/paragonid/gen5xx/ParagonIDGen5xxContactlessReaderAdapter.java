@@ -37,6 +37,7 @@ class ParagonIDGen5xxContactlessReaderAdapter
   private static final int SCARD_CTL_CODE_WINDOWS = 0x00310000 | (3500 << 2);
   private static final int SCARD_CTL_CODE_OTHERS = 0x42000000 | 1;
   private static final int SCARD_CTL_CODE;
+  public static final String STORAGE_TYPE = "storageType";
 
   static {
     if (System.getProperty("os.name").toLowerCase().contains("win")) {
@@ -48,8 +49,6 @@ class ParagonIDGen5xxContactlessReaderAdapter
 
   private static final int CCID_SERIAL_NUMBER_LENGTH = 8;
   private static final int CCID_SERIAL_NUMBER_EEPROM_OFFSET = 0x23;
-  private static final int EHP_PARAMETER_EEPROM_OFFSET = 0x1A;
-  private static final int EHP_PARAMETER_LENGTH = 8;
   private final CardTerminal terminal;
 
   private final FirmwareCommandSender firmwareCommandSender;
@@ -73,7 +72,6 @@ class ParagonIDGen5xxContactlessReaderAdapter
   private static final long REMOVAL_LATENCY = 500;
   private final AtomicBoolean loopWaitCardRemoval = new AtomicBoolean();
   private final String name;
-  private byte[] ehpParameters;
 
   ParagonIDGen5xxContactlessReaderAdapter(CardTerminal terminal) throws PluginIOException {
     this.terminal = terminal;
@@ -91,7 +89,9 @@ class ParagonIDGen5xxContactlessReaderAdapter
    * @since 1.0.0
    */
   @Override
-  public void onStartDetection() {}
+  public void onStartDetection() {
+    // NO OPERATION
+  }
 
   /**
    * {@inheritDoc}
@@ -99,7 +99,9 @@ class ParagonIDGen5xxContactlessReaderAdapter
    * @since 1.0.0
    */
   @Override
-  public void onStopDetection() {}
+  public void onStopDetection() {
+    // NO OPERATION
+  }
 
   /**
    * {@inheritDoc}
@@ -211,10 +213,7 @@ class ParagonIDGen5xxContactlessReaderAdapter
           throw new ReaderIOException(this.getName() + ":" + e.getMessage(), e);
         }
       } catch (IllegalStateException e) {
-        // card could have been removed prematurely
-        throw new CardIOException(this.getName() + ":" + e.getMessage(), e);
-      } catch (IllegalArgumentException e) {
-        // scardtransmit returned an empty array
+        // card could have been removed prematurely or scardtransmit returned an empty array
         throw new CardIOException(this.getName() + ":" + e.getMessage(), e);
       }
     } else {
@@ -240,7 +239,9 @@ class ParagonIDGen5xxContactlessReaderAdapter
    * @since 1.0.0
    */
   @Override
-  public void onUnregister() {}
+  public void onUnregister() {
+    // NO OPERATION
+  }
 
   /**
    * {@inheritDoc}
@@ -478,8 +479,8 @@ class ParagonIDGen5xxContactlessReaderAdapter
    */
   @Override
   public byte[] readVasupValue(StorageType storageType) throws IOException {
-    Assert.getInstance().notNull(storageType, "storageType");
-    byte[] firmwareResponse = new byte[0];
+    Assert.getInstance().notNull(storageType, STORAGE_TYPE);
+    byte[] firmwareResponse;
     try {
       firmwareResponse =
           firmwareCommandSender.send(
@@ -503,7 +504,7 @@ class ParagonIDGen5xxContactlessReaderAdapter
   @Override
   public void writeVasupValue(StorageType storageType, byte[] vasupValue) throws IOException {
     Assert.getInstance()
-        .notNull(storageType, "storageType")
+        .notNull(storageType, STORAGE_TYPE)
         .notNull(vasupValue, "vasupValue")
         .isInRange(vasupValue.length, 5, 20, "vasupValue length");
     byte[] firmwareData = new byte[2 + vasupValue.length];
@@ -511,9 +512,8 @@ class ParagonIDGen5xxContactlessReaderAdapter
     firmwareData[1] = (byte) vasupValue.length;
     System.arraycopy(vasupValue, 0, firmwareData, 2, vasupValue.length);
     try {
-      byte[] firmwareResponse =
-          firmwareCommandSender.send(
-              new FirmwareCommand(FirmwareCscCommandId.WRITE_VASUP_VALUE, firmwareData));
+      firmwareCommandSender.send(
+          new FirmwareCommand(FirmwareCscCommandId.WRITE_VASUP_VALUE, firmwareData));
     } catch (ReaderIOException e) {
       throw new IOException("An error occurred while writing VASUP value", e);
     }
@@ -526,8 +526,22 @@ class ParagonIDGen5xxContactlessReaderAdapter
    */
   @Override
   public EcpProperties readEcpProperties(StorageType storageType) throws IOException {
-    Assert.getInstance().notNull(storageType, "storageType");
-    return null;
+    Assert.getInstance().notNull(storageType, STORAGE_TYPE);
+    byte[] firmwareResponse;
+    try {
+      firmwareResponse =
+          firmwareCommandSender.send(
+              new FirmwareCommand(
+                  FirmwareCscCommandId.READ_ECP_PROPERTIES,
+                  new byte[] {(byte) (storageType == NON_VOLATILE ? 0 : 1)}));
+    } catch (ReaderIOException e) {
+      throw new IOException("An error occurred while reading ECP properties", e);
+    }
+    if (firmwareResponse.length != 3) {
+      throw new IOException(
+          "Bad length in response to read ECP properties: " + firmwareResponse.length);
+    }
+    return new EcpProperties(firmwareResponse[1], firmwareResponse[2]);
   }
 
   /**
@@ -538,13 +552,19 @@ class ParagonIDGen5xxContactlessReaderAdapter
   @Override
   public void writeEcpProperties(StorageType storageType, EcpProperties ecpProperties)
       throws IOException {
-    Assert.getInstance()
-        .notNull(storageType, "storageType")
-        .notNull(ecpProperties, "ecpProperties");
-  }
-
-  private void writeEhpParameter(int ehpParameterIndex, byte ehpParameterValue) throws IOException {
-    writeToEEPROM(ehpParameterIndex, new byte[] {ehpParameterValue});
+    Assert.getInstance().notNull(storageType, STORAGE_TYPE).notNull(ecpProperties, "ecpProperties");
+    try {
+      firmwareCommandSender.send(
+          new FirmwareCommand(
+              FirmwareCscCommandId.WRITE_ECP_PROPERTIES,
+              new byte[] {
+                (byte) (storageType == NON_VOLATILE ? 0 : 1),
+                EcpProperties.getStatusByteFromVasupConfig(ecpProperties.getVasupConfigA()),
+                EcpProperties.getStatusByteFromVasupConfig(ecpProperties.getVasupConfigB())
+              }));
+    } catch (ReaderIOException e) {
+      throw new IOException("An error occurred while writing VASUP value", e);
+    }
   }
 
   /**

@@ -11,8 +11,6 @@ package com.sncf.keyple.plugin.paragonid.gen5xx;
 /**
  * Non-exhaustive list of protocols supported by common contact PC/SC readers.
  *
- * <p>TODO Improve protocol identification
- *
  * @since 1.0.0
  */
 public enum PcscSupportedContactProtocol {
