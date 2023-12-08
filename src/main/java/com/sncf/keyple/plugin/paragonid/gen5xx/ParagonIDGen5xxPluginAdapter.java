@@ -23,7 +23,8 @@ import org.slf4j.LoggerFactory;
 
 class ParagonIDGen5xxPluginAdapter implements ParagonIDGen5xxPlugin, PluginSpi {
   private static final Logger logger = LoggerFactory.getLogger(ParagonIDGen5xxPluginAdapter.class);
-  private final Set<ReaderSpi> readerSpis = new HashSet<ReaderSpi>(5);
+  private static final String PARAGON_ID_GEN_5_XX_READER_IDENTIFIER = "GEN5XX";
+  private final Set<ReaderSpi> readerSpis = new HashSet<>(5);
 
   /**
    * {@inheritDoc}
@@ -54,7 +55,7 @@ class ParagonIDGen5xxPluginAdapter implements ParagonIDGen5xxPlugin, PluginSpi {
     return readerSpis;
   }
 
-  private void processTerminal(CardTerminal terminal) throws PluginIOException {
+  private void processTerminal(CardTerminal terminal) {
     ParagonIDGen5xxContactlessReaderAdapter contactlessReader =
         new ParagonIDGen5xxContactlessReaderAdapter(terminal);
     String firmwareVersion;
@@ -64,7 +65,7 @@ class ParagonIDGen5xxPluginAdapter implements ParagonIDGen5xxPlugin, PluginSpi {
       // not a compliant reader
       return;
     }
-    if (!firmwareVersion.toUpperCase().contains("GEN5XX")) {
+    if (!firmwareVersion.toUpperCase().contains(PARAGON_ID_GEN_5_XX_READER_IDENTIFIER)) {
       // bad reader type
       logger.error("Bad reader version string: {}", firmwareVersion);
       return;

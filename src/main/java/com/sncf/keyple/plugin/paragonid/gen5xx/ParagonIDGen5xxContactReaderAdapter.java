@@ -21,11 +21,18 @@ import org.slf4j.LoggerFactory;
 class ParagonIDGen5xxContactReaderAdapter implements ParagonIDGen5xxContactReader, ReaderSpi {
   private static final Logger logger =
       LoggerFactory.getLogger(ParagonIDGen5xxContactReaderAdapter.class);
+  private static final byte T0 = 1;
+  private static final byte T1 = 2;
+  private static final byte DEFAULT_FIDI_FOR_PPS = (byte) 0x96;
   private final byte slotNumber;
   private final String readerName;
 
   private final FirmwareCommandSender firmwareCommandSender;
   private String powerOnData;
+  private byte innovatronHSPByte = 0; // HSP is disabled by default
+  private byte iso7816T1Byte = T0; // ISO is always enabled, T=0 by default
+
+  private byte fiDi = DEFAULT_FIDI_FOR_PPS;
 
   /**
    * Constructs a new {@code IalContactReaderAdapter} instance associated with the specified slot
@@ -54,9 +61,14 @@ class ParagonIDGen5xxContactReaderAdapter implements ParagonIDGen5xxContactReade
     return readerName;
   }
 
+  /**
+   * {@inheritDoc}
+   *
+   * @since 1.0.0
+   */
   @Override
   public void openPhysicalChannel() throws ReaderIOException, CardIOException {
-    byte[] resetCommandParam = new byte[] {slotNumber, 0, 1};
+    byte[] resetCommandParam = new byte[] {slotNumber, innovatronHSPByte, iso7816T1Byte};
     powerOnData = null;
     byte[] samResponse =
         firmwareCommandSender.send(new FirmwareCommand(RESET_SAM, resetCommandParam));
@@ -91,7 +103,8 @@ class ParagonIDGen5xxContactReaderAdapter implements ParagonIDGen5xxContactReade
     if ((samResponse[0] & (byte) 0xFC) == (byte) 0x80) {
       // send PPS in ISO mode
       firmwareCommandSender.send(
-          new FirmwareCommand(SET_SAM_BAUDRATE_PPS, new byte[] {0, (byte) 0x96}));
+          new FirmwareCommand(
+              SET_SAM_BAUDRATE_PPS, new byte[] {(byte) (iso7816T1Byte == T0 ? 0 : 1), fiDi}));
     }
     int atrLength = samResponse.length - 2;
     byte[] atr = new byte[atrLength];
@@ -99,26 +112,51 @@ class ParagonIDGen5xxContactReaderAdapter implements ParagonIDGen5xxContactReade
     powerOnData = HexUtil.toHex(atr);
   }
 
+  /**
+   * {@inheritDoc}
+   *
+   * @since 1.0.0
+   */
   @Override
   public void closePhysicalChannel() throws ReaderIOException {
     powerOnData = null;
   }
 
+  /**
+   * {@inheritDoc}
+   *
+   * @since 1.0.0
+   */
   @Override
   public boolean isPhysicalChannelOpen() {
     return powerOnData != null;
   }
 
+  /**
+   * {@inheritDoc}
+   *
+   * @since 1.0.0
+   */
   @Override
   public boolean checkCardPresence() {
     return true;
   }
 
+  /**
+   * {@inheritDoc}
+   *
+   * @since 1.0.0
+   */
   @Override
   public String getPowerOnData() {
     return powerOnData;
   }
 
+  /**
+   * {@inheritDoc}
+   *
+   * @since 1.0.0
+   */
   @Override
   public byte[] transmitApdu(byte[] apduIn) throws ReaderIOException, CardIOException {
     byte direction = determineDirection(apduIn);
@@ -133,6 +171,16 @@ class ParagonIDGen5xxContactReaderAdapter implements ParagonIDGen5xxContactReade
     throw new CardIOException("Unexpected command status: " + HexUtil.toHex(samResponse[0]));
   }
 
+  /**
+   * Determines the direction of the APDU based on its length and Lc value.
+   *
+   * <p>This information is required by the SEND_TO_SAM command.
+   *
+   * @param apduIn the input APDU
+   * @return the direction of the APDU: 1 - Ingoing 2 - Outgoing 3 - In and Outgoing
+   * @throws IllegalArgumentException if the APDU length doesn't match the expected length from Lc
+   *     value.
+   */
   private byte determineDirection(byte[] apduIn) {
     if (apduIn.length == 4) {
       return 1; // Ingoing
@@ -151,13 +199,53 @@ class ParagonIDGen5xxContactReaderAdapter implements ParagonIDGen5xxContactReade
     throw new IllegalArgumentException("APDU length doesn't match expected length from Lc value");
   }
 
+  /**
+   * {@inheritDoc}
+   *
+   * @since 1.0.0
+   */
   @Override
   public boolean isContactless() {
     return false;
   }
 
+  /**
+   * {@inheritDoc}
+   *
+   * @since 1.0.0
+   */
   @Override
   public void onUnregister() {
     /* Nothing to do here in this reader */
+  }
+
+  /**
+   * {@inheritDoc}
+   *
+   * @since 1.0.0
+   */
+  @Override
+  public void enableInnovatronHSP() {
+    innovatronHSPByte = 1;
+  }
+
+  /**
+   * {@inheritDoc}
+   *
+   * @since 1.0.0
+   */
+  @Override
+  public void enableIso7816T1() {
+    iso7816T1Byte = T1;
+  }
+
+  /**
+   * {@inheritDoc}
+   *
+   * @since 1.0.0
+   */
+  @Override
+  public void setFiDiForPPSNegotiation(byte fiDi) {
+    this.fiDi = fiDi;
   }
 }

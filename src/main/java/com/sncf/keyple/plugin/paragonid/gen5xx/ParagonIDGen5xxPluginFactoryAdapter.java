@@ -13,6 +13,11 @@ import org.eclipse.keyple.core.plugin.PluginApiProperties;
 import org.eclipse.keyple.core.plugin.spi.PluginFactorySpi;
 import org.eclipse.keyple.core.plugin.spi.PluginSpi;
 
+/**
+ * Implements the {@link ParagonIDGen5xxPluginFactory} and {@link PluginFactorySpi} interfaces.
+ *
+ * @since 1.0.0
+ */
 class ParagonIDGen5xxPluginFactoryAdapter
     implements ParagonIDGen5xxPluginFactory, PluginFactorySpi {
 

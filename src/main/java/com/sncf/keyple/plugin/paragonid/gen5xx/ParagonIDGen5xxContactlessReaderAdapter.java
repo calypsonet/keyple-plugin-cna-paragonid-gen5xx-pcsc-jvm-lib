@@ -16,7 +16,6 @@ import java.util.Arrays;
 import java.util.concurrent.atomic.AtomicBoolean;
 import javax.smartcardio.*;
 import org.eclipse.keyple.core.plugin.CardIOException;
-import org.eclipse.keyple.core.plugin.PluginIOException;
 import org.eclipse.keyple.core.plugin.ReaderIOException;
 import org.eclipse.keyple.core.plugin.TaskCanceledException;
 import org.eclipse.keyple.core.plugin.spi.reader.observable.ObservableReaderSpi;
@@ -29,6 +28,7 @@ import org.slf4j.LoggerFactory;
 
 /**
  * Implementation of {@link ParagonIDGen5xxContactlessReader}.
+ *
  * @since 1.0.0
  */
 class ParagonIDGen5xxContactlessReaderAdapter
@@ -79,6 +79,7 @@ class ParagonIDGen5xxContactlessReaderAdapter
 
   /**
    * Constructor
+   *
    * @param terminal The smartcard.io card terminal.
    */
   ParagonIDGen5xxContactlessReaderAdapter(CardTerminal terminal) {
@@ -89,6 +90,7 @@ class ParagonIDGen5xxContactlessReaderAdapter
 
   /**
    * Return the {@link FirmwareCommandSender} associated with this reader.
+   *
    * @return A not null {@link FirmwareCommandSender}.
    * @since 1.0.0
    */

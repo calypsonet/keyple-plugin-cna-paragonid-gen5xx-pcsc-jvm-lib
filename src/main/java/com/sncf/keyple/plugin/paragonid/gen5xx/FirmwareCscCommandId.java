@@ -9,8 +9,9 @@
 package com.sncf.keyple.plugin.paragonid.gen5xx;
 
 /**
- * Enum representing firmware commands identifiers. Each command is associated with a specific class
- * byte and instruction byte.
+ * Enum representing firmware commands identifiers from the Paragon ID CSC API.
+ *
+ * <p>Each command is associated with a specific class byte and instruction byte.
  *
  * @since 1.0.0
  */

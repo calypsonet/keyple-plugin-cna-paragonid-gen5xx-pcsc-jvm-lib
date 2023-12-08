@@ -15,8 +15,8 @@ package com.sncf.keyple.plugin.paragonid.gen5xx;
  */
 public class ParagonIDGen5xxConstants {
 
-  /** Private constructor */
-  ParagonIDGen5xxConstants() {}
+  // Private constructor to prevent instantiation of this class
+  private ParagonIDGen5xxConstants() {}
 
   /**
    * The plugin identification string.

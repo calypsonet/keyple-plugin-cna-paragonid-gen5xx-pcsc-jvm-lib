@@ -65,4 +65,7 @@ tasks {
             googleJavaFormat()
         }
     }
+    javadoc {
+        options.overview = "src/main/javadoc/overview.html"
+    }
 }
