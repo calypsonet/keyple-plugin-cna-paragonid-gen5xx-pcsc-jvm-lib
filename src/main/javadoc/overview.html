@@ -1,68 +1,119 @@
 <html>
 <body>
 <h1>Introduction</h1>
-<p>This documentation is confined to the description of the specific characteristics of this plugin. For generic functionalities defined by the Keyple APIs, please refer to the online documentation available at <a href="https://keyple.org">https://keyple.org</a>.</p>
+<p>This documentation is confined to the description of the specific characteristics of this plugin. For generic
+    functionalities defined by the Keyple APIs, please refer to the online documentation available at <a
+            href="https://keyple.org">https://keyple.org</a>.</p>
 
 <h1>Paragon ID Readers</h1>
-<p>Paragon ID Gen5XXX series readers are multiprotocol readers integrating an ISO14443 contactless interface and 4 contact interfaces corresponding to as many internal slots for hosting SAMs.</p>
+<p>Paragon ID Gen5XXX series readers are multiprotocol readers integrating an ISO14443 contactless interface and 4
+    contact interfaces corresponding to as many internal slots for hosting SAMs.</p>
 
-<p>The reader operates in two modes: one serial (CDC) with a complete set of proprietary commands (document "ASK CSC - GEN5XX COUPLER SOFTWARE INTERFACE"), the other USB (PC/SC) with the possibility of accessing CSC commands via the "ScardControl" interface defined by the standard.</p>
+<p>The reader operates in two modes: one serial (CDC) with a complete set of proprietary commands (document "ASK CSC -
+    GEN5XX COUPLER SOFTWARE INTERFACE"), the other USB (PC/SC) with the possibility of accessing CSC commands via the
+    "ScardControl" interface defined by the standard.</p>
 
-<p>This plugin operates in the latter mode. If the reader is not configured for this mode, it is necessary to use the tool provided by Paragon ID to change the mode.</p>
+<p>This plugin operates in the latter mode. If the reader is not configured for this mode, it is necessary to use the
+    tool provided by Paragon ID to change the mode.</p>
 
 <h1>Plugin Specifics</h1>
-<p>This plugin is not observable, which means that the reader or readers to be used by the plugin must be connected to the machine at the launch of the application.</p>
+<p>This plugin is not observable, which means that the reader or readers to be used by the plugin must be connected to
+    the machine at the launch of the application.</p>
 
-<p>When registering the plugin with the Keyple SmartCardService, the present PC/SC readers are enumerated and filtered by their names. Readers whose name does not contain the string "GEN5XX" are ignored. Readers whose name contains the string "GEN5XX" are subject to special treatment in that the plugin will create 5 Keyple CardReaders:</p>
+<p>When registering the plugin with the Keyple SmartCardService, the present PC/SC readers are enumerated and filtered
+    by their names. Readers whose name does not contain the string "GEN5XX" are ignored. Readers whose name contains the
+    string "GEN5XX" are subject to special treatment in that the plugin will create 5 Keyple CardReaders:</p>
 <ul>
     <li>1 contactless reader,</li>
     <li>4 contact readers corresponding to each of the SAM slots present.</li>
 </ul>
-<p>The GEN5XX reader materializes as a single reader in the PC/SC sense and it is the contactless reader. This reader is somewhat the "parent" of the contact readers created by the plugin.</p>
+<p>The GEN5XX reader materializes as a single reader in the PC/SC sense and it is the contactless reader. This reader is
+    somewhat the "parent" of the contact readers created by the plugin.</p>
 
-<p>The name of the contactless reader is that given by the PC/SC layer of the machine on which the plugin runs. It consists of the concatenation of fields present in the USB CCID descriptor:</p>
+<p>The name of the contactless reader is that given by the PC/SC layer of the machine on which the plugin runs. It
+    consists of the concatenation of fields present in the USB CCID descriptor:</p>
 <ul>
     <li>manufacturer's name ("ASK-RFID"),</li>
     <li>model name ("GEN5XX CCID"),</li>
-    <li>instance number (in case multiple readers of the same type are connected),</li>
     <li>serial number (only under Linux).</li>
+    <li>instance number (in case multiple readers of the same type are connected),</li>
 </ul>
-<p>The formatting of the resulting string (brackets, separators, order of fields, etc) may vary from one platform to another.</p>
+<p>The formatting of the resulting string (brackets, separators, order of fields, etc) may vary from one platform to
+    another.</p>
+
+<p>The name of the contact readers is formed by concatenating the name of the parent contactless reader (including its
+    instance number) and a suffix "SAM SLOT X" where "X" is the slot index ranging from 0 to 3.</p>
+
+<p>Ultimately, when a single GEN5XX reader is connected, the names of the 5 readers are:</p>
+
+<ul>
+    <li>Under Windows:
+        <ul>
+            <li>"ASK-RFID GEN5XX CCID 0"</li>
+            <li>"ASK-RFID GEN5XX CCID 0 SAM SLOT 0"</li>
+            <li>"ASK-RFID GEN5XX CCID 0 SAM SLOT 1"</li>
+            <li>"ASK-RFID GEN5XX CCID 0 SAM SLOT 2"</li>
+            <li>"ASK-RFID GEN5XX CCID 0 SAM SLOT 3"</li>
+        </ul>
+    </li>
+    <li>Under Linux:
+        <ul>
+            <li>"ASK-RFID GEN5XX CCID 1122334455667788 0 0"</li>
+            <li>"ASK-RFID GEN5XX CCID 1122334455667788 0 0 SAM SLOT 0"</li>
+            <li>"ASK-RFID GEN5XX CCID 1122334455667788 0 0 SAM SLOT 1"</li>
+            <li>"ASK-RFID GEN5XX CCID 1122334455667788 0 0 SAM SLOT 2"</li>
+            <li>"ASK-RFID GEN5XX CCID 1122334455667788 0 0 SAM SLOT 3"</li>
+        </ul>
+    </li>
+</ul>
 
 <h2>Contactless Reader Specifics</h2>
-<p>The reader is observable, meaning that the application can register as an observer to be notified of card insertions and removals. It is therefore recommended to implement this reader using the selection scheduling as defined by the Keyple API.</p>
+<p>The reader is observable, meaning that the application can register as an observer to be notified of card insertions
+    and removals. It is therefore recommended to implement this reader using the selection scheduling as defined by the
+    Keyple API.</p>
 
-<p>The extension of the reader offers functionalities specific to this Paragon ID device. To access the contactless reader extension, use a procedure of the type:</p>
+<p>The extension of the reader offers functionalities specific to this Paragon ID device. To access the contactless
+    reader extension, use a procedure of the type:</p>
 <pre>ParagonIDGen5xxContactlessReader readerExtension = plugin.getReaderExtension(ParagonIDGen5xxContactlessReader.class, cardReader.getName());</pre>
 <p>The specific functionalities are defined as follows:</p>
 
 <h3>PC/SC Parameters</h3>
-<p>The <code>setSharingMode(...)</code>, <code>setIsoProtocol(...)</code>, and <code>setDisconnectionMode(...)</code> methods are identical to those implemented by the standard Keyple PC/SC plugin.</p>
+<p>The <code>setSharingMode(...)</code>, <code>setIsoProtocol(...)</code>, and <code>setDisconnectionMode(...)</code>
+    methods are identical to those implemented by the standard Keyple PC/SC plugin.</p>
 
 <h3>Firmware Version</h3>
-<p>The <code>readFirmwareVersion()</code> method allows reading the version string in the format "GEN5XX CSC xx.yy&lt;iii&gt; Mmm jj yyy HH:MM:SS (C) ASK SAMs".</p>
+<p>The <code>readFirmwareVersion()</code> method allows reading the version string in the format "GEN5XX CSC xx.yy&lt;iii&gt;
+    Mmm jj yyy HH:MM:SS (C) ASK SAMs".</p>
 
 <h3>CCID Serial Number</h3>
-<p>The <code>readCcidSerialNumber()</code> and <code>writeSerialNumber(byte[] serialNumber)</code> methods allow reading and writing the CCID serial number of the reader (8 bytes). This number is not personalized by the manufacturer but is writable at any time. This is the number that appears in the reader's name under Linux.</p>
+<p>The <code>readCcidSerialNumber()</code> and <code>writeSerialNumber(byte[] serialNumber)</code> methods allow reading
+    and writing the CCID serial number of the reader (8 bytes). This number is not personalized by the manufacturer but
+    is writable at any time. This is the number that appears in the reader's name under Linux.</p>
 
 <h3>ECP Parameters</h3>
-<p>The <code>readVasupValue()</code> and <code>writeVasupValue(...)</code> methods allow reading and setting the content of the VASUP frames defined by the ECP. The <code>readEcpProperties()</code> and <code>writeEcpProperties(...)</code> methods configure the ECP for protocols A and B.</p>
+<p>The <code>readVasupValue()</code> and <code>writeVasupValue(...)</code> methods allow reading and setting the content
+    of the VASUP frames defined by the ECP. The <code>readEcpProperties()</code> and
+    <code>writeEcpProperties(...)</code> methods configure the ECP for protocols A and B.</p>
 
 <h2>Contact Readers Specifics</h2>
 <p>This section outlines the specialized functionalities provided for contact readers by the plugin.</p>
 
 <h3>Innovatron High Speed Protocol</h3>
-<p>The <code>enableInnovatronHSP()</code> method enables the Innovatron High Speed protocol. This protocol, when enabled and supported by the SAM, is prioritized over the standard ISO protocol.</p>
+<p>The <code>enableInnovatronHSP()</code> method enables the Innovatron High Speed protocol. This protocol, when enabled
+    and supported by the SAM, is prioritized over the standard ISO protocol.</p>
 <p><strong>Note 1:</strong> This protocol is disabled by default.</p>
-<p><strong>Note 2:</strong> If the SAM does not support the Innovatron High Speed protocol, or if it is not enabled, the ISO protocol will be used (T=0 or T=1).</p>
+<p><strong>Note 2:</strong> If the SAM does not support the Innovatron High Speed protocol, or if it is not enabled, the
+    ISO protocol will be used (T=0 or T=1).</p>
 
 <h3>ISO/IEC 7816 T=1 Protocol</h3>
 <p>The <code>enableIso7816T1()</code> method enables the ISO/IEC 7816 T=1 protocol.</p>
 <p><strong>Note:</strong> The default mode for the reader is T=0.</p>
 
 <h3>ISO/IEC PPS Speed Negotiation</h3>
-<p>The <code>setFiDiForPPSNegotiation(byte fiDi)</code> method sets the FI/DI value for Protocol and Parameter Selection (PPS) negotiation.</p>
-<p>This configuration is vital for optimizing communication protocols between the reader and smart cards. The default value is 0x96. For a detailed understanding, refer to the ISO/IEC 7816 standard that defines the PPS protocol.</p>
+<p>The <code>setFiDiForPPSNegotiation(byte fiDi)</code> method sets the FI/DI value for Protocol and Parameter Selection
+    (PPS) negotiation.</p>
+<p>This configuration is vital for optimizing communication protocols between the reader and smart cards. The default
+    value is 0x96. For a detailed understanding, refer to the ISO/IEC 7816 standard that defines the PPS protocol.</p>
 
 </body>
 </html>
