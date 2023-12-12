@@ -100,11 +100,17 @@ class ParagonIDGen5xxContactReaderAdapter implements ParagonIDGen5xxContactReade
     if (samResponse[0] == (byte) 0xFF) {
       throw new CardIOException("No response from the card after RESET");
     }
-    if ((samResponse[0] & (byte) 0xFC) == (byte) 0x80) {
+    if ((samResponse[0] & (byte) 0xF0) == (byte) 0x80) {
       // send PPS in ISO mode
-      firmwareCommandSender.send(
-          new FirmwareCommand(
-              SET_SAM_BAUDRATE_PPS, new byte[] {(byte) (iso7816T1Byte == T0 ? 0 : 1), fiDi}));
+      byte[] commandResponse =
+          firmwareCommandSender.send(
+              new FirmwareCommand(
+                  SET_SAM_BAUDRATE_PPS, new byte[] {(byte) (iso7816T1Byte == T0 ? 0 : 1), fiDi}));
+      if (commandResponse[0] == 0) {
+        logger.info("PPS negotiation succeeded.");
+      } else {
+        logger.info("PPS negotiation failed.");
+      }
     }
     int atrLength = samResponse.length - 2;
     byte[] atr = new byte[atrLength];
