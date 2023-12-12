@@ -93,7 +93,10 @@
 <h3>ECP Parameters</h3>
 <p>The <code>readVasupValue()</code> and <code>writeVasupValue(...)</code> methods allow reading and setting the content
     of the VASUP frames defined by the ECP. The <code>readEcpProperties()</code> and
-    <code>writeEcpProperties(...)</code> methods configure the ECP for protocols A and B.</p>
+    <code>writeEcpProperties(...)</code> methods configure the ECP for protocols A and B. These parameters can be stored
+    in two ways in the reader: volatile (RAM type memory) or non-volatile (EEPROM type memory). Volatile means they
+    return to their previous value upon every RESET. It is recommended to use the non-volatile type and thus rewrite
+    them at every application launch to avoid a dependence on the reader's previous state.</p>
 
 <h2>Contact Readers Specifics</h2>
 <p>This section outlines the specialized functionalities provided for contact readers by the plugin.</p>
@@ -115,5 +118,32 @@
 <p>This configuration is vital for optimizing communication protocols between the reader and smart cards. The default
     value is 0x96. For a detailed understanding, refer to the ISO/IEC 7816 standard that defines the PPS protocol.</p>
 
+<h2>Basic Implementation Example</h2>
+<pre>
+    // Register the Paragon ID Gen5xx plugin
+    Plugin plugin =
+            SmartCardServiceProvider.getService().registerPlugin(ParagonIDGen5xxPluginFactoryProvider.getFactory());
+
+    // Find the contactless card reader
+    CardReader cardReader = null;
+    for (String readerName : plugin.getReaderNames()) {
+      logger.info("Found reader: {}", readerName);
+      // The name of the contactless reader does not contain the word "SAM".
+      if (!readerName.contains("SAM")) {
+        cardReader = plugin.getReader(readerName);
+      }
+    }
+
+    // Retrieve the contactless reader extension
+    ParagonIDGen5xxContactlessReader readerExtension =
+        plugin.getReaderExtension(ParagonIDGen5xxContactlessReader.class, contactlessCardReader.getName());
+
+    // Read firmware version
+    String firmwareVersion = readerExtension.readFirmwareVersion();
+
+    // Retrieve the SAM reader 0
+    CardReader samReader0 = plugin.getReader(cardReader.getName() + " SAM SLOT 0");
+</pre>
+The principles outlined below also apply to other settings specific to contactless and contact readers.
 </body>
 </html>
