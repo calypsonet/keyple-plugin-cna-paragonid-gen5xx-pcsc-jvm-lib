@@ -5,6 +5,7 @@ plugins {
     java
     id("com.diffplug.spotless") version "5.10.2"
     jacoco
+    id("maven-publish")
 }
 buildscript {
     repositories {
@@ -40,6 +41,17 @@ java {
     withSourcesJar()
 }
 
+publishing {
+    publications {
+        create<MavenPublication>("paragonIdPlugin") {
+            from(components["java"])
+        }
+    }
+    repositories {
+        mavenLocal()
+    }
+}
+
 ///////////////////////////////////////////////////////////////////////////////
 //  TASKS CONFIGURATION
 ///////////////////////////////////////////////////////////////////////////////
@@ -52,5 +64,8 @@ tasks {
             removeUnusedImports()
             googleJavaFormat()
         }
+    }
+    javadoc {
+        options.overview = "src/main/javadoc/overview.html"
     }
 }

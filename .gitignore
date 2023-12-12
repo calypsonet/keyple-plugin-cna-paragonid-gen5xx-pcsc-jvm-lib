@@ -9,7 +9,7 @@ release/
 # Gradle
 .gradle/
 build*/
-LICENSE_HEADER_SNCF
+LICENSE_HEADER
 
 # Eclipse
 .classpath

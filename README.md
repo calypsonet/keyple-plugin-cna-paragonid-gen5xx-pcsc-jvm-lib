@@ -1,8 +1,8 @@
-# Keyple Plugin Paragon ID RDR518 PC/SC Java Library
+# Keyple Plugin Paragon ID GEN5XX PC/SC Java Library
 
 ## Overview
 
-The **Keyple Plugin Paragon ID RDR518 PC/SC Java Library** is an add-on to allow an application using Keyple to interact with PC/SC 
+The **Keyple Plugin Paragon ID GEN5XX PC/SC Java Library** is an add-on to allow an application using Keyple to interact with PC/SC 
 readers.
 
 ## About the source code

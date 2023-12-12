@@ -1,64 +1,149 @@
 <html>
 <body>
-<p>This document is the specification of the API dedicated to the integration of the <b>PC/SC plugin</b> in a <b>Keyple
-    Application</b>.</p>
-<h1>Specific extensions</h1>
-<p>The plugin and readers have specific extensions defined in the {@code PcscPlugin} and {@code PcscReader}
-    interfaces</p>
-<p>So far, only the reader has specificities compared to the standard Keyple API.</p>
-<h1>Identification of the type of reader</h1>
-<p>The <b>PC/SC plugin</b> allows an application to use both contact and contactless PC/SC readers.</p>
-<p>The PC/SC standard does not provide a simple way to know the type of reader, it must be deduced from the name
-    assigned by its manufacturer.</p>
-<p>Two methods are proposed to allow the application to assign a type to a reader discovered by the plugin:</p>
+<h1>Introduction</h1>
+<p>This documentation is confined to the description of the specific characteristics of this plugin. For generic
+    functionalities defined by the Keyple APIs, please refer to the online documentation available at <a
+            href="https://keyple.org">https://keyple.org</a>.</p>
+
+<h1>Paragon ID Readers</h1>
+<p>Paragon ID Gen5XXX series readers are multiprotocol readers integrating an ISO14443 contactless interface and 4
+    contact interfaces corresponding to as many internal slots for hosting SAMs.</p>
+
+<p>The reader operates in two modes: one serial (CDC) with a complete set of proprietary commands (document "ASK CSC -
+    GEN5XX COUPLER SOFTWARE INTERFACE"), the other USB (PC/SC) with the possibility of accessing CSC commands via the
+    "ScardControl" interface defined by the standard.</p>
+
+<p>This plugin operates in the latter mode. If the reader is not configured for this mode, it is necessary to use the
+    tool provided by Paragon ID to change the mode.</p>
+
+<h1>Plugin Specifics</h1>
+<p>This plugin is not observable, which means that the reader or readers to be used by the plugin must be connected to
+    the machine at the launch of the application.</p>
+
+<p>When registering the plugin with the Keyple SmartCardService, the present PC/SC readers are enumerated and filtered
+    by their names. Readers whose name does not contain the string "GEN5XX" are ignored. Readers whose name contains the
+    string "GEN5XX" are subject to special treatment in that the plugin will create 5 Keyple CardReaders:</p>
 <ul>
-    <li>
-        when building the plugin by providing {@code PcscPluginFactoryBuilder} with regular expression based filters to
-        deduce the type of the reader from its name.
+    <li>1 contactless reader,</li>
+    <li>4 contact readers corresponding to each of the SAM slots present.</li>
+</ul>
+<p>The GEN5XX reader materializes as a single reader in the PC/SC sense and it is the contactless reader. This reader is
+    somewhat the "parent" of the contact readers created by the plugin.</p>
+
+<p>The name of the contactless reader is that given by the PC/SC layer of the machine on which the plugin runs. It
+    consists of the concatenation of fields present in the USB CCID descriptor:</p>
+<ul>
+    <li>manufacturer's name ("ASK-RFID"),</li>
+    <li>model name ("GEN5XX CCID"),</li>
+    <li>serial number (only under Linux).</li>
+    <li>instance number (in case multiple readers of the same type are connected),</li>
+</ul>
+<p>The formatting of the resulting string (brackets, separators, order of fields, etc) may vary from one platform to
+    another.</p>
+
+<p>The name of the contact readers is formed by concatenating the name of the parent contactless reader (including its
+    instance number) and a suffix "SAM SLOT X" where "X" is the slot index ranging from 0 to 3.</p>
+
+<p>Ultimately, when a single GEN5XX reader is connected, the names of the 5 readers are:</p>
+
+<ul>
+    <li>Under Windows:
+        <ul>
+            <li>"ASK-RFID GEN5XX CCID 0"</li>
+            <li>"ASK-RFID GEN5XX CCID 0 SAM SLOT 0"</li>
+            <li>"ASK-RFID GEN5XX CCID 0 SAM SLOT 1"</li>
+            <li>"ASK-RFID GEN5XX CCID 0 SAM SLOT 2"</li>
+            <li>"ASK-RFID GEN5XX CCID 0 SAM SLOT 3"</li>
+        </ul>
     </li>
-    <li>
-        once the reader is enumerated by the plugin by calling the {@code setContactless()} method of the specific
-        reader API.
+    <li>Under Linux:
+        <ul>
+            <li>"ASK-RFID GEN5XX CCID 1122334455667788 0 0"</li>
+            <li>"ASK-RFID GEN5XX CCID 1122334455667788 0 0 SAM SLOT 0"</li>
+            <li>"ASK-RFID GEN5XX CCID 1122334455667788 0 0 SAM SLOT 1"</li>
+            <li>"ASK-RFID GEN5XX CCID 1122334455667788 0 0 SAM SLOT 2"</li>
+            <li>"ASK-RFID GEN5XX CCID 1122334455667788 0 0 SAM SLOT 3"</li>
+        </ul>
     </li>
 </ul>
-<p><b>It is mandatory to use either of these two methods.</b></p>
-<p><b>Note:</b> the identification of the reader by its name may also be necessary to assign it a precise functional
-    role, but this is the responsibility of the application.
-</p>
-<h1>Observability</h1>
-<p>The <b>PC/SC plugin</b> implements the Keyple observation pattern at the plugin (reader connection and disconnection)
-    and reader (card insertion and removal) level, in this case it is imperative to cast the {@code Plugin} and
-    {@code Reader} objects as {@code ObservablePlugin} and {@code ObservableReader} and to implement the interfaces
-    defined for this purpose in the Keyple Service SPI package.</p>
-<p>However, the use of these observation features is optional; it is possible to operate in a static mode on both the
-    plugin and the reader side.</p>
-<p><b>Note:</b> because of potential accesses to the same reader from different execution threads of the same
-    application it is sometimes necessary to configure the access in "SHARED" mode using the method <code>PcscReader.setSharingMode</code>.
-    This is especially true when performing card transactions using a SAM (Security Access Module), as the initial
-    connection with the SAM and its use are not done in the same execution thread.</p>
-<h1>Card identification</h1>
-<p>It is sometimes necessary to identify the type of card detected by the reader even before sending it an APDU command.
-    Here again PC/SC does not offer much facility and the only information available in a more or less standardized way
-    is the ATR.</p>
-<p>The <b>PC/SC plugin</b> It uses an extensible mechanism of regular expression based rules to determine a protocol
-    type. A number of rules are defined by default for common card technology types, but it is possible to redefine or
-    add rules using {@code PcscPluginFactoryBuilder}.</p>
-<h1>Points to consider when the application is running on Windows</h1>
-The Windows operating system (7/8/10/11) starts a number of default services that may interfere with the proper
-functioning of applications using PC/SC card readers.<br>
-To avoid this, we recommend disabling the <b>Smart Card Plug and Play Service</b> as well as the <b>Certification
-    Propagation Service</b> using the group policy editing tool <b>gpedit.msc</b>.<br>
-These parameters are accessible through this path: <b><code>Computer Configuration\Administrative Templates\Windows
-    Components\Smart Card</code></b>.
-<p>The <b>Smart Card Device Enumeration Service</b> can also interfere when readers are connected/disconnected (used or not by the
-    Keyple application).<br>
-    We also recommend disabling this service via the built-in service management tool <b>services.msc</b> or via the
-    following command line:
-<pre>sc config "ScDeviceEnum" start= disabled</pre>
-When using <code>PcscReader.transmitControlCommand</code>, it is also possible that access to the IOCTL CCID ESCAPE
-command is blocked by default.<br>In this case, follow the
-procedure described <a target="_blank"
-                       href="https://docs.microsoft.com/en-us/previous-versions/windows/hardware/design/dn653571(v=vs.85)?redirectedfrom=MSDN#usb-ccid-class-driver-details"><b>here</b></a>
-by Microsoft.
+
+<h2>Contactless Reader Specifics</h2>
+<p>The reader is observable, meaning that the application can register as an observer to be notified of card insertions
+    and removals. It is therefore recommended to implement this reader using the selection scheduling as defined by the
+    Keyple API.</p>
+
+<p>The extension of the reader offers functionalities specific to this Paragon ID device. To access the contactless
+    reader extension, use a procedure of the type:</p>
+<pre>ParagonIDGen5xxContactlessReader readerExtension = plugin.getReaderExtension(ParagonIDGen5xxContactlessReader.class, cardReader.getName());</pre>
+<p>The specific functionalities are defined as follows:</p>
+
+<h3>PC/SC Parameters</h3>
+<p>The <code>setSharingMode(...)</code>, <code>setIsoProtocol(...)</code>, and <code>setDisconnectionMode(...)</code>
+    methods are identical to those implemented by the standard Keyple PC/SC plugin.</p>
+
+<h3>Firmware Version</h3>
+<p>The <code>readFirmwareVersion()</code> method allows reading the version string in the format "GEN5XX CSC xx.yy&lt;iii&gt;
+    Mmm jj yyy HH:MM:SS (C) ASK SAMs".</p>
+
+<h3>CCID Serial Number</h3>
+<p>The <code>readCcidSerialNumber()</code> and <code>writeSerialNumber(byte[] serialNumber)</code> methods allow reading
+    and writing the CCID serial number of the reader (8 bytes). This number is not personalized by the manufacturer but
+    is writable at any time. This is the number that appears in the reader's name under Linux.</p>
+
+<h3>ECP Parameters</h3>
+<p>The <code>readVasupValue()</code> and <code>writeVasupValue(...)</code> methods allow reading and setting the content
+    of the VASUP frames defined by the ECP. The <code>readEcpProperties()</code> and
+    <code>writeEcpProperties(...)</code> methods configure the ECP for protocols A and B. These parameters can be stored
+    in two ways in the reader: volatile (RAM type memory) or non-volatile (EEPROM type memory). Volatile means they
+    return to their previous value upon every RESET. It is recommended to use the non-volatile type and thus rewrite
+    them at every application launch to avoid a dependence on the reader's previous state.</p>
+
+<h2>Contact Readers Specifics</h2>
+<p>This section outlines the specialized functionalities provided for contact readers by the plugin.</p>
+
+<h3>Innovatron High Speed Protocol</h3>
+<p>The <code>enableInnovatronHSP()</code> method enables the Innovatron High Speed protocol. This protocol, when enabled
+    and supported by the SAM, is prioritized over the standard ISO protocol.</p>
+<p><strong>Note 1:</strong> This protocol is disabled by default.</p>
+<p><strong>Note 2:</strong> If the SAM does not support the Innovatron High Speed protocol, or if it is not enabled, the
+    ISO protocol will be used (T=0 or T=1).</p>
+
+<h3>ISO/IEC 7816 T=1 Protocol</h3>
+<p>The <code>enableIso7816T1()</code> method enables the ISO/IEC 7816 T=1 protocol.</p>
+<p><strong>Note:</strong> The default mode for the reader is T=0.</p>
+
+<h3>ISO/IEC PPS Speed Negotiation</h3>
+<p>The <code>setFiDiForPPSNegotiation(byte fiDi)</code> method sets the FI/DI value for Protocol and Parameter Selection
+    (PPS) negotiation.</p>
+<p>This configuration is vital for optimizing communication protocols between the reader and smart cards. The default
+    value is 0x96. For a detailed understanding, refer to the ISO/IEC 7816 standard that defines the PPS protocol.</p>
+
+<h2>Basic Implementation Example</h2>
+<pre>
+    // Register the Paragon ID Gen5xx plugin
+    Plugin plugin =
+            SmartCardServiceProvider.getService().registerPlugin(ParagonIDGen5xxPluginFactoryProvider.getFactory());
+
+    // Find the contactless card reader
+    CardReader cardReader = null;
+    for (String readerName : plugin.getReaderNames()) {
+      logger.info("Found reader: {}", readerName);
+      // The name of the contactless reader does not contain the word "SAM".
+      if (!readerName.contains("SAM")) {
+        cardReader = plugin.getReader(readerName);
+      }
+    }
+
+    // Retrieve the contactless reader extension
+    ParagonIDGen5xxContactlessReader readerExtension =
+        plugin.getReaderExtension(ParagonIDGen5xxContactlessReader.class, contactlessCardReader.getName());
+
+    // Read firmware version
+    String firmwareVersion = readerExtension.readFirmwareVersion();
+
+    // Retrieve the SAM reader 0
+    CardReader samReader0 = plugin.getReader(cardReader.getName() + " SAM SLOT 0");
+</pre>
+The principles outlined below also apply to other settings specific to contactless and contact readers.
 </body>
 </html>
