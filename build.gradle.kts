@@ -67,5 +67,11 @@ tasks {
     }
     javadoc {
         options.overview = "src/main/javadoc/overview.html"
+        doLast {
+            copy {
+                from("src/main/javadoc/stylesheet.css")
+                into(destinationDir!!.path)
+            }
+        }
     }
 }

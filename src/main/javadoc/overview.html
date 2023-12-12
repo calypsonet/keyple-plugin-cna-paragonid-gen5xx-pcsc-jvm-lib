@@ -6,8 +6,8 @@
             href="https://keyple.org">https://keyple.org</a>.</p>
 
 <h1>Paragon ID Readers</h1>
-<p>Paragon ID Gen5XXX series readers are multiprotocol readers integrating an ISO14443 contactless interface and 4
-    contact interfaces corresponding to as many internal slots for hosting SAMs.</p>
+<p>Paragon ID Gen5XXX series readers are multiprotocol readers integrating an ISO/IEC 14443 contactless interface and 4
+    ISO/IEC 7816 contact interfaces corresponding to as many internal slots for hosting SAMs.</p>
 
 <p>The reader operates in two modes: one serial (CDC) with a complete set of proprietary commands (document "ASK CSC -
     GEN5XX COUPLER SOFTWARE INTERFACE"), the other USB (PC/SC) with the possibility of accessing CSC commands via the
@@ -31,10 +31,10 @@
     somewhat the "parent" of the contact readers created by the plugin.</p>
 
 <p>The name of the contactless reader is that given by the PC/SC layer of the machine on which the plugin runs. It
-    consists of the concatenation of fields present in the USB CCID descriptor:</p>
+    consists of the concatenation of strings deduced from fields present in the USB CCID descriptor:</p>
 <ul>
     <li>manufacturer's name ("ASK-RFID"),</li>
-    <li>model name ("GEN5XX CCID"),</li>
+    <li>product name and type ("GEN5XX CCID" or "CPL108 [Contactless ]" according to the platform),</li>
     <li>serial number (only under Linux).</li>
     <li>instance number (in case multiple readers of the same type are connected),</li>
 </ul>
@@ -58,11 +58,11 @@
     </li>
     <li>Under Linux:
         <ul>
-            <li>"ASK-RFID GEN5XX CCID 1122334455667788 0 0"</li>
-            <li>"ASK-RFID GEN5XX CCID 1122334455667788 0 0 SAM SLOT 0"</li>
-            <li>"ASK-RFID GEN5XX CCID 1122334455667788 0 0 SAM SLOT 1"</li>
-            <li>"ASK-RFID GEN5XX CCID 1122334455667788 0 0 SAM SLOT 2"</li>
-            <li>"ASK-RFID GEN5XX CCID 1122334455667788 0 0 SAM SLOT 3"</li>
+            <li>"ASK-RFID CPL108 [Contactless ] (1122334455667788) 00 00"</li>
+            <li>"ASK-RFID CPL108 [Contactless ] (1122334455667788) 00 00 SAM SLOT 0"</li>
+            <li>"ASK-RFID CPL108 [Contactless ] (1122334455667788) 00 00 SAM SLOT 1"</li>
+            <li>"ASK-RFID CPL108 [Contactless ] (1122334455667788) 00 00 SAM SLOT 2"</li>
+            <li>"ASK-RFID CPL108 [Contactless ] (1122334455667788) 00 00 SAM SLOT 3"</li>
         </ul>
     </li>
 </ul>
@@ -144,6 +144,6 @@
     // Retrieve the SAM reader 0
     CardReader samReader0 = plugin.getReader(cardReader.getName() + " SAM SLOT 0");
 </pre>
-The principles outlined below also apply to other settings specific to contactless and contact readers.
+<p>The principles outlined below also apply to other settings specific to contactless and contact readers</p>.
 </body>
 </html>
