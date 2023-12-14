@@ -227,7 +227,7 @@ class ParagonIDGen5xxContactlessReaderAdapter
         } else {
           throw new ReaderIOException(this.getName() + ":" + e.getMessage(), e);
         }
-      } catch (IllegalStateException e) {
+      } catch (Exception e) {
         // card could have been removed prematurely or scardtransmit returned an empty array
         throw new CardIOException(this.getName() + ":" + e.getMessage(), e);
       }
