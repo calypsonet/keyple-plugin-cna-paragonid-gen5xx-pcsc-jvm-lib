@@ -16,6 +16,55 @@
 <p>This plugin operates in the latter mode. If the reader is not configured for this mode, it is necessary to use the
     tool provided by Paragon ID to change the mode.</p>
 
+<h2>Prerequisites when running the plugin under Microsoft Windows</h2>
+
+<p>The <strong>Paragon ID Gen5XXX series</strong> readers are using the MS WUDFUsbccidDriver.</p>
+
+<p>When using the MS WUDFUsbccidDriver, a user-mode driver introduced in Windows 7, direct control of the smart card
+    reader (ScardControl) must be enabled on a per-reader basis. Each reader has its own USB serial number, and direct
+    control needs to be unequivocally enabled for this serial number. This can be done by modifying the Windows Registry
+    either using <code>regedit</code> or custom software.</p>
+
+<h3>Instructions</h3>
+
+<ol>
+    <li>Open the Windows Registry Editor by pressing <code>Win + R</code>, typing "regedit," and pressing Enter.</li>
+    <li>Navigate to the appropriate Registry key. For the Paragon ID reader, the key path would be:</li>
+</ol>
+
+<pre>
+HKEY_LOCAL_MACHINE
+  SYSTEM
+    CurrentControlSet
+      Enum
+        USB
+          VID_1FD3&amp;PID_CC1D
+            xxxxxxxxxxxxxxxx
+              Device Parameters
+                WUDFUsbccidDriver
+</pre>
+
+<p>Replace "xxxxxxxxxxxxxxxx" with the serial number of the specific smart card reader you want to enable.</p>
+
+<ol start="3">
+    <li>Under this key, create a new DWORD registry entry called <code>EscapeCommandEnable</code></li>
+    <li>Set the value of "EscapeCommandEnabled" to 1 to enable direct control of the smart card reader.</li>
+    <li>After writing the value, unplug and plug the smart card reader again, or restart the computer, to allow the
+        driver to
+        take the new parameter into account.
+    </li>
+</ol>
+
+<p>Please exercise caution when modifying the Windows Registry, as errors can lead to system issues. It is recommended
+    to
+    back up the Registry before making any changes and to perform these modifications only if you are confident in what
+    you
+    are doing.</p>
+
+<p><strong>Note:</strong> The exact Registry path and USB serial number may vary depending on the specific reader model
+    and/or on your
+    specific setup.</p>
+
 <h1>Plugin Specifics</h1>
 <p>This plugin is not observable, which means that the reader or readers to be used by the plugin must be connected to
     the machine at the launch of the application.</p>
@@ -44,25 +93,25 @@
 <p>The name of the contact readers is formed by concatenating the name of the parent contactless reader (including its
     instance number) and a suffix "SAM SLOT X" where "X" is the slot index ranging from 0 to 3.</p>
 
-<p>Ultimately, when a single GEN5XX reader is connected, the names of the 5 readers are:</p>
+<p>Ultimately, when a single GEN5XX reader is connected, the names of the 5 readers are, for example:</p>
 
 <ul>
     <li>Under Windows:
         <ul>
-            <li>"ASK-RFID GEN5XX CCID 0"</li>
-            <li>"ASK-RFID GEN5XX CCID 0 SAM SLOT 0"</li>
-            <li>"ASK-RFID GEN5XX CCID 0 SAM SLOT 1"</li>
-            <li>"ASK-RFID GEN5XX CCID 0 SAM SLOT 2"</li>
-            <li>"ASK-RFID GEN5XX CCID 0 SAM SLOT 3"</li>
+            <li>"<code>ASK-RFID GEN5XX CCID 0</code>"</li>
+            <li>"<code>ASK-RFID GEN5XX CCID 0 SAM SLOT 0</code>"</li>
+            <li>"<code>ASK-RFID GEN5XX CCID 0 SAM SLOT 1</code>"</li>
+            <li>"<code>ASK-RFID GEN5XX CCID 0 SAM SLOT 2</code>"</li>
+            <li>"<code>ASK-RFID GEN5XX CCID 0 SAM SLOT 3</code>"</li>
         </ul>
     </li>
     <li>Under Linux:
         <ul>
-            <li>"ASK-RFID CPL108 [Contactless ] (1122334455667788) 00 00"</li>
-            <li>"ASK-RFID CPL108 [Contactless ] (1122334455667788) 00 00 SAM SLOT 0"</li>
-            <li>"ASK-RFID CPL108 [Contactless ] (1122334455667788) 00 00 SAM SLOT 1"</li>
-            <li>"ASK-RFID CPL108 [Contactless ] (1122334455667788) 00 00 SAM SLOT 2"</li>
-            <li>"ASK-RFID CPL108 [Contactless ] (1122334455667788) 00 00 SAM SLOT 3"</li>
+            <li>"<code>ASK-RFID CPL108 [Contactless ] (1122334455667788) 00 00</code>"</li>
+            <li>"<code>ASK-RFID CPL108 [Contactless ] (1122334455667788) 00 00 SAM SLOT 0</code>"</li>
+            <li>"<code>ASK-RFID CPL108 [Contactless ] (1122334455667788) 00 00 SAM SLOT 1</code>"</li>
+            <li>"<code>ASK-RFID CPL108 [Contactless ] (1122334455667788) 00 00 SAM SLOT 2</code>"</li>
+            <li>"<code>ASK-RFID CPL108 [Contactless ] (1122334455667788) 00 00 SAM SLOT 3</code>"</li>
         </ul>
     </li>
 </ul>
@@ -78,7 +127,8 @@
 <p>The specific functionalities are defined as follows:</p>
 
 <h3>PC/SC Parameters</h3>
-<p>The <code>setSharingMode(...)</code> method is identical to the method implemented by the standard Keyple PC/SC plugin.</p>
+<p>The <code>setSharingMode(...)</code> method is identical to the method implemented by the standard Keyple PC/SC
+    plugin.</p>
 
 <h3>Firmware Version</h3>
 <p>The <code>readFirmwareVersion()</code> method allows reading the version string in the format "GEN5XX CSC xx.yy&lt;iii&gt;
@@ -87,7 +137,11 @@
 <h3>CCID Serial Number</h3>
 <p>The <code>readCcidSerialNumber()</code> and <code>writeSerialNumber(byte[] serialNumber)</code> methods allow reading
     and writing the CCID serial number of the reader (8 bytes). This number is not personalized by the manufacturer but
-    is writable at any time. This is the number that appears in the reader's name under Linux.</p>
+    is writable at any time. This is the number that appears in the reader's name under Linux.
+    <br>Under Windows, altering the CCID serial number can affect any modifications previously made to the Windows
+    Registry settings for the device (as outlined below). It's important to note that changes in the CCID serial number
+    could potentially invalidate or require adjustments to these settings.</p>
+
 
 <h3>ECP Parameters</h3>
 <p>The <code>readVasupValue()</code> and <code>writeVasupValue(...)</code> methods allow reading and setting the content
