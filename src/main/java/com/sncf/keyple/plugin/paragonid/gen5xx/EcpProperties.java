@@ -29,12 +29,22 @@ public class EcpProperties {
    * @since 1.0.0
    */
   public enum VasupConfig {
-    /** No VASUP frame within the polling loop. */
+    /**
+     * No VASUP frame within the polling loop.
+     *
+     * @since 1.0.0
+     */
     DISABLED,
-    /** Insert VASUP frame within the polling loop, no RF reset is performed. */
+    /**
+     * Insert VASUP frame within the polling loop, no RF reset is performed.
+     *
+     * @since 1.0.0
+     */
     ENABLED,
     /**
      * Insert VASUP frame within the polling loop, an RF reset is performed after the VASUP frame.
+     *
+     * @since 1.0.0
      */
     ENABLED_WITH_RESET_AFTER
   }
@@ -67,6 +77,7 @@ public class EcpProperties {
    * @param vasupStatusByteB The status byte representing the Vasup configuration for type B.
    * @throws IllegalArgumentException if the byte values do not represent valid Vasup
    *     configurations.
+   * @since 1.0.0
    */
   EcpProperties(byte vasupStatusByteA, byte vasupStatusByteB) {
     this.vasupConfigA = getVasupConfigFromStatusByte(vasupStatusByteA);

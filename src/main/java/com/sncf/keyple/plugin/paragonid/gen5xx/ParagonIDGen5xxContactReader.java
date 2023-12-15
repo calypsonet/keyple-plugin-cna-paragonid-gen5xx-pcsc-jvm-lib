@@ -29,7 +29,7 @@ public interface ParagonIDGen5xxContactReader extends KeypleReaderExtension {
    *
    * @since 1.0.0
    */
-  void enableInnovatronHSP();
+  void enableInnovatronHsp();
 
   /**
    * Enables the ISO/IEC 7816 T=1 protocol.
@@ -47,5 +47,5 @@ public interface ParagonIDGen5xxContactReader extends KeypleReaderExtension {
    *     details, please refer to the ISO/IEC 7816 standard defining the PPS protocol.
    * @since 1.0.0
    */
-  void setFiDiForPPSNegotiation(byte fiDi);
+  void setFiDiForPpsNegotiation(byte fiDi);
 }

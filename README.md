@@ -1,9 +1,129 @@
-# Keyple Plugin Paragon ID GEN5XX PC/SC Java Library
+# Introduction
 
-## Overview
+This documentation is confined to the description of the specific characteristics of this plugin. For generic functionalities defined by the Keyple APIs, please refer to the online documentation available at [https://keyple.org](https://keyple.org).
 
-The **Keyple Plugin Paragon ID GEN5XX PC/SC Java Library** is an add-on to allow an application using Keyple to interact with PC/SC 
-readers.
+# Paragon ID Readers
+
+Paragon ID Gen5XXX series readers are multiprotocol readers integrating an ISO/IEC 14443 contactless interface and 4 ISO/IEC 7816 contact interfaces corresponding to as many internal slots for hosting SAMs.
+
+The reader operates in two modes: one serial (CDC) with a complete set of proprietary commands (document "ASK CSC - GEN5XX COUPLER SOFTWARE INTERFACE"), the other USB (PC/SC) with the possibility of accessing CSC commands via the "ScardControl" interface defined by the standard.
+
+This plugin operates in the latter mode. If the reader is not configured for this mode, it is necessary to use the tool provided by Paragon ID to change the mode.
+
+# Plugin Specifics
+
+This plugin is not observable, which means that the reader or readers to be used by the plugin must be connected to the machine at the launch of the application.
+
+When registering the plugin with the Keyple SmartCardService, the present PC/SC readers are enumerated and filtered by their names. Readers whose name does not contain the string "GEN5XX" are ignored. Readers whose name contains the string "GEN5XX" are subject to special treatment in that the plugin will create 5 Keyple CardReaders:
+- 1 contactless reader,
+- 4 contact readers corresponding to each of the SAM slots present.
+
+The GEN5XX reader materializes as a single reader in the PC/SC sense and it is the contactless reader. This reader is somewhat the "parent" of the contact readers created by the plugin.
+
+The name of the contactless reader is that given by the PC/SC layer of the machine on which the plugin runs. It consists of the concatenation of strings deduced from fields present in the USB CCID descriptor:
+- manufacturer's name ("ASK-RFID"),
+- product name and type ("GEN5XX CCID" or "CPL108 [Contactless ]" according to the platform),
+- serial number (only under Linux).
+- instance number (in case multiple readers of the same type are connected).
+
+The formatting of the resulting string (brackets, separators, order of fields, etc) may vary from one platform to another.
+
+The name of the contact readers is formed by concatenating the name of the parent contactless reader (including its instance number) and a suffix "SAM SLOT X" where "X" is the slot index ranging from 0 to 3.
+
+Ultimately, when a single GEN5XX reader is connected, the names of the 5 readers are:
+
+- Under Windows:
+    - "ASK-RFID GEN5XX CCID 0"
+    - "ASK-RFID GEN5XX CCID 0 SAM SLOT 0"
+    - "ASK-RFID GEN5XX CCID 0 SAM SLOT 1"
+    - "ASK-RFID GEN5XX CCID 0 SAM SLOT 2"
+    - "ASK-RFID GEN5XX CCID 0 SAM SLOT 3"
+
+- Under Linux:
+    - "ASK-RFID CPL108 [Contactless ] (1122334455667788) 00 00"
+    - "ASK-RFID CPL108 [Contactless ] (1122334455667788) 00 00 SAM SLOT 0"
+    - "ASK-RFID CPL108 [Contactless ] (1122334455667788) 00 00 SAM SLOT 1"
+    - "ASK-RFID CPL108 [Contactless ] (1122334455667788) 00 00 SAM SLOT 2"
+    - "ASK-RFID CPL108 [Contactless ] (1122334455667788) 00 00 SAM SLOT 3"
+
+## Contactless Reader Specifics
+
+The reader is observable, meaning that the application can register as an observer to be notified of card insertions and removals. It is therefore recommended to implement this reader using the selection scheduling as defined by the Keyple API.
+
+The extension of the reader offers functionalities specific to this Paragon ID device. To access the contactless reader extension, use a procedure of the type:
+```
+ParagonIDGen5xxContactlessReader readerExtension = plugin.getReaderExtension(ParagonIDGen5xxContactlessReader.class, cardReader.getName());
+```
+The specific functionalities are defined as follows:
+
+### PC/SC Parameters
+
+The `setSharingMode(...)` method is identical to the one implemented by the standard Keyple PC/SC plugin.
+
+### Firmware Version
+
+The `readFirmwareVersion()` method allows reading the version string in the format "GEN
+
+5XX CSC xx.yy<iii> Mmm jj yyy HH:MM:SS (C) ASK SAMs".
+
+### CCID Serial Number
+
+The `readCcidSerialNumber()` and `writeSerialNumber(byte[] serialNumber)` methods allow reading and writing the CCID serial number of the reader (8 bytes). This number is not personalized by the manufacturer but is writable at any time. This is the number that appears in the reader's name under Linux.
+
+### ECP Parameters
+
+The `readVasupValue()` and `writeVasupValue(...)` methods allow reading and setting the content of the VASUP frames defined by the ECP. The `readEcpProperties()` and `writeEcpProperties(...)` methods configure the ECP for protocols A and B. These parameters can be stored in two ways in the reader: volatile (RAM type memory) or non-volatile (EEPROM type memory). Volatile means they return to their previous value upon every RESET. It is recommended to use the non-volatile type and thus rewrite them at every application launch to avoid a dependence on the reader's previous state.
+
+## Contact Readers Specifics
+
+This section outlines the specialized functionalities provided for contact readers by the plugin.
+
+### Innovatron High Speed Protocol
+
+The `enableInnovatronHSP()` method enables the Innovatron High Speed protocol. This protocol, when enabled and supported by the SAM, is prioritized over the standard ISO protocol.
+**Note 1:** This protocol is disabled by default.
+**Note 2:** If the SAM does not support the Innovatron High Speed protocol, or if it is not enabled, the ISO protocol will be used (T=0 or T=1).
+
+### ISO/IEC 7816 T=1 Protocol
+
+The `enableIso7816T1()` method enables the ISO/IEC 7816 T=1 protocol.
+**Note:** The default mode for the reader is T=0.
+
+### ISO/IEC PPS Speed Negotiation
+
+The `setFiDiForPPSNegotiation(byte fiDi)` method sets the FI/DI value for Protocol and Parameter Selection (PPS) negotiation.
+
+This configuration is vital for optimizing communication protocols between the reader and smart cards. The default value is 0x96. For a detailed understanding, refer to the ISO/IEC 7816 standard that defines the PPS protocol.
+
+## Basic Implementation Example
+
+```
+// Register the Paragon ID Gen5xx plugin
+Plugin plugin =
+        SmartCardServiceProvider.getService().registerPlugin(ParagonIDGen5xxPluginFactoryProvider.getFactory());
+
+// Find the contactless card reader
+CardReader cardReader = null;
+for (String readerName : plugin.getReaderNames()) {
+  logger.info("Found reader: {}", readerName);
+  // The name of the contactless reader does not contain the word "SAM".
+  if (!readerName.contains("SAM")) {
+    cardReader = plugin.getReader(readerName);
+  }
+}
+
+// Retrieve the contactless reader extension
+ParagonIDGen5xxContactlessReader readerExtension =
+    plugin.getReaderExtension(ParagonIDGen5xxContactlessReader.class, contactlessCardReader.getName());
+
+// Read firmware version
+String firmwareVersion = readerExtension.readFirmwareVersion();
+
+// Retrieve the SAM reader 0
+CardReader samReader0 = plugin.getReader(cardReader.getName() + " SAM SLOT 0");
+```
+
+The principles outlined below also apply to other settings specific to contactless and contact readers.
 
 ## About the source code
 

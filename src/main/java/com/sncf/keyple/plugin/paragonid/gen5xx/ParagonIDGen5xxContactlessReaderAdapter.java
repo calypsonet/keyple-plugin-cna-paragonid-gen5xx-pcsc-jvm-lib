@@ -58,9 +58,7 @@ class ParagonIDGen5xxContactlessReaderAdapter
   private final FirmwareCommandSender firmwareCommandSender;
   private Card card;
   private CardChannel channel;
-  private String protocol = IsoProtocol.ANY.getValue();
   private boolean isModeExclusive = false;
-  private DisconnectionMode disconnectionMode = DisconnectionMode.RESET;
 
   // the latency delay value (in ms) determines the maximum time during which the
   // waitForCardPresent blocking functions will execute.
@@ -81,6 +79,7 @@ class ParagonIDGen5xxContactlessReaderAdapter
    * Constructor
    *
    * @param terminal The smartcard.io card terminal.
+   * @since 1.0.0
    */
   ParagonIDGen5xxContactlessReaderAdapter(CardTerminal terminal) {
     this.terminal = terminal;
@@ -134,14 +133,13 @@ class ParagonIDGen5xxContactlessReaderAdapter
    * @since 1.0.0
    */
   @Override
-  public void openPhysicalChannel() throws ReaderIOException, CardIOException {
+  public void openPhysicalChannel() throws ReaderIOException {
 
     /* init of the card physical channel: if not yet established, opening of a new physical channel */
     try {
       if (card == null) {
-        logger.debug(
-            "{}: opening of a card physical channel for protocol '{}'", this.getName(), protocol);
-        this.card = this.terminal.connect(protocol);
+        logger.debug("{}: opening of a card physical channel for protocol '*'", this.getName());
+        this.card = this.terminal.connect("*");
         if (isModeExclusive) {
           card.beginExclusive();
           logger.debug("{}: opening of a card physical channel in exclusive mode.", this.getName());
@@ -165,7 +163,7 @@ class ParagonIDGen5xxContactlessReaderAdapter
     try {
       if (card != null) {
         channel = null;
-        card.disconnect(disconnectionMode == DisconnectionMode.RESET);
+        card.disconnect(true);
         card = null;
       } else {
         logger.debug(
@@ -395,38 +393,6 @@ class ParagonIDGen5xxContactlessReaderAdapter
    * @since 1.0.0
    */
   @Override
-  public ParagonIDGen5xxContactlessReader setIsoProtocol(IsoProtocol isoProtocol) {
-    Assert.getInstance().notNull(isoProtocol, "isoProtocol");
-    if (logger.isTraceEnabled()) {
-      logger.trace(
-          "{}: set ISO protocol to {} ({})", getName(), isoProtocol.name(), isoProtocol.getValue());
-    }
-    protocol = isoProtocol.getValue();
-    return this;
-  }
-
-  /**
-   * {@inheritDoc}
-   *
-   * @since 1.0.0
-   */
-  @Override
-  public ParagonIDGen5xxContactlessReader setDisconnectionMode(
-      DisconnectionMode disconnectionMode) {
-    Assert.getInstance().notNull(disconnectionMode, "disconnectionMode");
-    if (logger.isTraceEnabled()) {
-      logger.trace("{}: set disconnection to {}", getName(), disconnectionMode.name());
-    }
-    this.disconnectionMode = disconnectionMode;
-    return this;
-  }
-
-  /**
-   * {@inheritDoc}
-   *
-   * @since 1.0.0
-   */
-  @Override
   public String readFirmwareVersion() throws IOException {
     byte[] firmwareVersionBytes;
     try {
@@ -444,7 +410,7 @@ class ParagonIDGen5xxContactlessReaderAdapter
    */
   @Override
   public byte[] readCcidSerialNumber() throws IOException {
-    return readFromEEPROM(CCID_SERIAL_NUMBER_EEPROM_OFFSET, CCID_SERIAL_NUMBER_LENGTH);
+    return readFromEeprom(CCID_SERIAL_NUMBER_EEPROM_OFFSET, CCID_SERIAL_NUMBER_LENGTH);
   }
 
   /**
@@ -456,10 +422,10 @@ class ParagonIDGen5xxContactlessReaderAdapter
    * @return an array of bytes containing the data read from the EEPROM
    * @throws IOException if there are any issues reading from the EEPROM
    */
-  private byte[] readFromEEPROM(int startIndex, int numBytes) throws IOException {
+  private byte[] readFromEeprom(int startIndex, int numBytes) throws IOException {
     byte[] result = new byte[numBytes];
     for (int i = 0; i < numBytes; i++) {
-      byte[] firmwareResponse = new byte[0];
+      byte[] firmwareResponse;
       try {
         firmwareResponse =
             firmwareCommandSender.send(
@@ -479,12 +445,12 @@ class ParagonIDGen5xxContactlessReaderAdapter
    * @since 1.0.0
    */
   @Override
-  public void writeSerialNumber(byte[] serialNumber) throws IOException {
+  public void writeCcidSerialNumber(byte[] serialNumber) throws IOException {
     Assert.getInstance()
         .notNull(serialNumber, "serialNumber")
         .isEqual(serialNumber.length, 8, "serialNumber");
 
-    writeToEEPROM(CCID_SERIAL_NUMBER_EEPROM_OFFSET, serialNumber);
+    writeToEeprom(CCID_SERIAL_NUMBER_EEPROM_OFFSET, serialNumber);
   }
 
   /**
@@ -589,13 +555,13 @@ class ParagonIDGen5xxContactlessReaderAdapter
    * @param data the data to be written to EEPROM
    * @throws IOException if there is an error while writing to EEPROM
    */
-  private void writeToEEPROM(int startIndex, byte[] data) throws IOException {
+  private void writeToEeprom(int startIndex, byte[] data) throws IOException {
     Assert.getInstance().notNull(data, "data");
 
     int dataLength = data.length;
 
     for (int i = 0; i < dataLength; i++) {
-      byte[] firmwareResponse = new byte[0];
+      byte[] firmwareResponse;
       try {
         firmwareResponse =
             firmwareCommandSender.send(

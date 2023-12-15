@@ -44,83 +44,6 @@ public interface ParagonIDGen5xxContactlessReader extends KeypleReaderExtension 
   }
 
   /**
-   * Available transmission protocols as defined by the PC/SC standard.
-   *
-   * @since 1.0.0
-   */
-  enum IsoProtocol {
-
-    /**
-     * to connect using any available protocol
-     *
-     * @since 1.0.0
-     */
-    ANY("*"),
-    /**
-     * to connect using T=0 protocol
-     *
-     * @since 1.0.0
-     */
-    T0("T=0"),
-    /**
-     * to connect using T=1 protocol
-     *
-     * @since 1.0.0
-     */
-    T1("T=1"),
-    /**
-     * to connect using T=CL protocol
-     *
-     * @since 1.0.0
-     */
-    TCL("T=CL");
-
-    private final String value;
-
-    /**
-     * Constructor.
-     *
-     * <p>Associates the enum value with its corresponding definition in the PC/SC standard.
-     *
-     * @param value A string
-     * @since 1.0.0
-     */
-    IsoProtocol(String value) {
-      this.value = value;
-    }
-
-    /**
-     * Gets the string expected by smartcard.io / PC/SC to set the card transmission protocol.
-     *
-     * @return A not empty string.
-     * @since 1.0.0
-     */
-    public String getValue() {
-      return value;
-    }
-  }
-
-  /**
-   * Action to be taken after the card is disconnected.
-   *
-   * @since 1.0.0
-   */
-  enum DisconnectionMode {
-    /**
-     * Resets the card
-     *
-     * @since 1.0.0
-     */
-    RESET,
-    /**
-     * Keeps the status of the card unchanged
-     *
-     * @since 1.0.0
-     */
-    LEAVE
-  }
-
-  /**
    * Changes the PC/SC sharing mode (default value {@link SharingMode#EXCLUSIVE}).
    *
    * <p>This mode will be used when a new {@link Card} is created.
@@ -135,32 +58,6 @@ public interface ParagonIDGen5xxContactlessReader extends KeypleReaderExtension 
    * @since 1.0.0
    */
   ParagonIDGen5xxContactlessReader setSharingMode(SharingMode sharingMode);
-
-  /**
-   * Changes the protocol to be used by the PC/SC reader when connecting to the card ({@link
-   * IsoProtocol#T0}, {@link IsoProtocol#T1}, or {@link IsoProtocol#TCL}), or {@link
-   * IsoProtocol#ANY} to connect using any available protocol (default value {@link
-   * IsoProtocol#ANY}).
-   *
-   * @param isoProtocol The {@link IsoProtocol} to use (must be not null).
-   * @return This instance.
-   * @throws IllegalArgumentException If isoProtocol is null
-   * @since 1.0.0
-   */
-  ParagonIDGen5xxContactlessReader setIsoProtocol(IsoProtocol isoProtocol);
-
-  /**
-   * Changes the action to be taken after disconnection (default value {@link
-   * DisconnectionMode#RESET}).
-   *
-   * <p>The card is either reset or left as is.
-   *
-   * @param disconnectionMode The {@link DisconnectionMode} to use (must be not null).
-   * @return This instance.
-   * @throws IllegalArgumentException If disconnectionMode is null
-   * @since 1.0.0
-   */
-  ParagonIDGen5xxContactlessReader setDisconnectionMode(DisconnectionMode disconnectionMode);
 
   /**
    * Reads the firmware version of the device.
@@ -188,7 +85,7 @@ public interface ParagonIDGen5xxContactlessReader extends KeypleReaderExtension 
    * @throws IOException if there is an error writing the CCID serial number.
    * @since 1.0.0
    */
-  void writeSerialNumber(byte[] serialNumber) throws IOException;
+  void writeCcidSerialNumber(byte[] serialNumber) throws IOException;
 
   /**
    * Enumeration representing the different types of data storage. Used to specify whether data

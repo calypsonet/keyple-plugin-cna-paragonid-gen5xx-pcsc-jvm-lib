@@ -29,7 +29,7 @@ class ParagonIDGen5xxContactReaderAdapter implements ParagonIDGen5xxContactReade
 
   private final FirmwareCommandSender firmwareCommandSender;
   private String powerOnData;
-  private byte innovatronHSPByte = 0; // HSP is disabled by default
+  private byte innovatronHspByte = 0; // HSP is disabled by default
   private byte iso7816T1Byte = T0; // ISO is always enabled, T=0 by default
 
   private byte fiDi = DEFAULT_FIDI_FOR_PPS;
@@ -41,7 +41,6 @@ class ParagonIDGen5xxContactReaderAdapter implements ParagonIDGen5xxContactReade
    * @param slotNumber The slot number of the card reader (1, 2, 3, or 4).
    * @param rootReaderName The root reader name.
    * @param firmwareCommandSender The contactless reader associated with this contact reader.
-   * @throws IllegalArgumentException if the slot number is invalid (not 1, 2, 3, or 4).
    * @since 1.0.0
    */
   ParagonIDGen5xxContactReaderAdapter(
@@ -68,7 +67,7 @@ class ParagonIDGen5xxContactReaderAdapter implements ParagonIDGen5xxContactReade
    */
   @Override
   public void openPhysicalChannel() throws ReaderIOException, CardIOException {
-    byte[] resetCommandParam = new byte[] {slotNumber, innovatronHSPByte, iso7816T1Byte};
+    byte[] resetCommandParam = new byte[] {slotNumber, innovatronHspByte, iso7816T1Byte};
     powerOnData = null;
     byte[] samResponse =
         firmwareCommandSender.send(new FirmwareCommand(RESET_SAM, resetCommandParam));
@@ -124,7 +123,7 @@ class ParagonIDGen5xxContactReaderAdapter implements ParagonIDGen5xxContactReade
    * @since 1.0.0
    */
   @Override
-  public void closePhysicalChannel() throws ReaderIOException {
+  public void closePhysicalChannel() {
     powerOnData = null;
   }
 
@@ -170,9 +169,7 @@ class ParagonIDGen5xxContactReaderAdapter implements ParagonIDGen5xxContactReade
         firmwareCommandSender.send(new FirmwareCommand(SEND_TO_SAM, apduIn, slotNumber, direction));
 
     if (samResponse[0] == 0) {
-      // Option: Return a wrapped response to avoid array copying, or change method's contract if
-      // possible
-      return Arrays.copyOfRange(samResponse, 2, samResponse.length); // If array copy is unavoidable
+      return Arrays.copyOfRange(samResponse, 2, samResponse.length);
     }
     throw new CardIOException("Unexpected command status: " + HexUtil.toHex(samResponse[0]));
   }
@@ -231,8 +228,8 @@ class ParagonIDGen5xxContactReaderAdapter implements ParagonIDGen5xxContactReade
    * @since 1.0.0
    */
   @Override
-  public void enableInnovatronHSP() {
-    innovatronHSPByte = 1;
+  public void enableInnovatronHsp() {
+    innovatronHspByte = 1;
   }
 
   /**
@@ -251,7 +248,7 @@ class ParagonIDGen5xxContactReaderAdapter implements ParagonIDGen5xxContactReade
    * @since 1.0.0
    */
   @Override
-  public void setFiDiForPPSNegotiation(byte fiDi) {
+  public void setFiDiForPpsNegotiation(byte fiDi) {
     this.fiDi = fiDi;
   }
 }

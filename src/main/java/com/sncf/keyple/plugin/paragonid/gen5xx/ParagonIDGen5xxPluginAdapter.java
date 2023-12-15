@@ -49,8 +49,8 @@ class ParagonIDGen5xxPluginAdapter implements ParagonIDGen5xxPlugin, PluginSpi {
         processTerminal(terminal);
       }
     } catch (CardException e) {
-      logger.error("Error while getting the available readers", e);
-      throw new PluginIOException("Error while getting the available readers", e);
+      throw new PluginIOException(
+          "Error while getting the available readers: " + e.getMessage(), e);
     }
     return readerSpis;
   }
