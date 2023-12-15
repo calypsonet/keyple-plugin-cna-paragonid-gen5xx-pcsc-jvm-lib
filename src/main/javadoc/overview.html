@@ -16,6 +16,26 @@
 <p>This plugin operates in the latter mode. If the reader is not configured for this mode, it is necessary to use the
     tool provided by Paragon ID to change the mode.</p>
 
+<h2>Prerequisites when running under Linux</h2>
+
+<p>On Linux Debian, the SCardControl function is not enabled by default. To enable it, you need to edit the CCID
+    driver's <code>Info.plist</code> file. Here's how to do it:</p>
+
+<ol>
+    <li>Open a terminal window.</li>
+    <li>Navigate to the directory where the CCID driver's Info.plist file is located. On Debian, this file is typically
+        located at <code>/usr/local/lib/pcsc/drivers/ccid/Info.plist</code>.
+    </li>
+    <li>Open the <code>Info.plist</code> file in a text editor.</li>
+    <li>Search for the line that starts with <code>EscapeCommandEnable</code>.</li>
+    <li>Change the value of <code>EscapeCommandEnable</code> to 1.</li>
+    <li>Save the <code>Info.plist</code> file.</li>
+    <li>Restart the computer for the changes to take effect.</li>
+</ol>
+
+<p>Once you have completed these steps, SCardControl should be enabled and the plugin should be operational under
+    Linux.</p>
+
 <h2>Prerequisites when running the plugin under Microsoft Windows</h2>
 
 <p>The <strong>Paragon ID Gen5XXX series</strong> readers are using the MS WUDFUsbccidDriver.</p>
