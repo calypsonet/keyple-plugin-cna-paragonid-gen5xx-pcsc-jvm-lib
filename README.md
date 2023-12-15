@@ -1,5 +1,8 @@
 # Introduction
 
+The **Keyple Plugin Paragon ID GEN5XX PC/SC Java Library** is an add-on to allow an application using Keyple to interact with **Paragon ID Gen5xx PC/SC**
+readers.
+
 This documentation is confined to the description of the specific characteristics of this plugin. For generic functionalities defined by the Keyple APIs, please refer to the online documentation available at [https://keyple.org](https://keyple.org).
 
 # Paragon ID Readers
