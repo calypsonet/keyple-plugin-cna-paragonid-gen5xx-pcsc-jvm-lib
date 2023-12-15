@@ -7,11 +7,47 @@ This documentation is confined to the description of the specific characteristic
 
 # Paragon ID Readers
 
-Paragon ID Gen5XXX series readers are multiprotocol readers integrating an ISO/IEC 14443 contactless interface and 4 ISO/IEC 7816 contact interfaces corresponding to as many internal slots for hosting SAMs.
+**Paragon ID Gen5XXX series** readers are multiprotocol readers integrating an ISO/IEC 14443 contactless interface and 4 ISO/IEC 7816 contact interfaces corresponding to as many internal slots for hosting SAMs.
 
 The reader operates in two modes: one serial (CDC) with a complete set of proprietary commands (document "ASK CSC - GEN5XX COUPLER SOFTWARE INTERFACE"), the other USB (PC/SC) with the possibility of accessing CSC commands via the "ScardControl" interface defined by the standard.
 
 This plugin operates in the latter mode. If the reader is not configured for this mode, it is necessary to use the tool provided by Paragon ID to change the mode.
+
+## Prerequisites when running the plugin under Microsoft Windows
+
+The **Paragon ID Gen5XXX series** readers are using the MS WUDFUsbccidDriver.
+
+When using the MS WUDFUsbccidDriver, a user-mode driver introduced in Windows 7, direct control of the smart card reader must be enabled on a per-reader basis. Each reader has its own USB serial number, and direct control needs to be unequivocally enabled for this serial number. This can be done by modifying the Windows Registry either using `regedit` or custom software.
+
+### Instructions
+
+1. Open the Windows Registry Editor by pressing `Win + R`, typing "regedit," and pressing Enter.
+
+2. Navigate to the appropriate Registry key. For the Paragon ID reader, the key path would be:
+
+```
+HKEY_LOCAL_MACHINE
+  SYSTEM
+    CurrentControlSet
+      Enum
+        USB
+          VID_1FD3&PID_CC1D
+            yyyyyyyy
+              Device Parameters
+                WUDFUsbccidDriver
+```
+
+   Replace "xxxxxxxxxxxxxxxx" with the serial number of the specific smart card reader you want to enable.
+
+3. Under this key, create a new DWORD registry entry called `EscapeCommandEnable`
+
+4. Set the value of "EscapeCommandEnabled" to 1 to enable direct control of the smart card reader.
+
+5. After writing the value, unplug and plug the smart card reader again, or restart the computer, to allow the driver to take the new parameter into account.
+
+Please exercise caution when modifying the Windows Registry, as errors can lead to system issues. It is recommended to back up the Registry before making any changes and to perform these modifications only if you are confident in what you are doing.
+
+**Note:** The exact Registry path and USB serial number may vary depending on the specific reader model and/or on your specific setup.
 
 # Plugin Specifics
 
