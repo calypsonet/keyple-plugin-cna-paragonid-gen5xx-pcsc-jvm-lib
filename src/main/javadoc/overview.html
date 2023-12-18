@@ -11,7 +11,7 @@
 
 <p>The reader operates in two modes: one serial (CDC) with a complete set of proprietary commands (document "ASK CSC -
     GEN5XX COUPLER SOFTWARE INTERFACE"), the other USB (PC/SC) with the possibility of accessing CSC commands via the
-    "ScardControl" interface defined by the standard.</p>
+    "SCardControl" interface defined by the standard.</p>
 
 <p>This plugin operates in the latter mode. If the reader is not configured for this mode, it is necessary to use the
     tool provided by Paragon ID to change the mode.</p>
@@ -41,7 +41,7 @@
 <p>The <strong>Paragon ID Gen5XXX series</strong> readers are using the MS WUDFUsbccidDriver.</p>
 
 <p>When using the MS WUDFUsbccidDriver, a user-mode driver introduced in Windows 7, direct control of the smart card
-    reader (ScardControl) must be enabled on a per-reader basis. Each reader has its own USB serial number, and direct
+    reader (SCardControl) must be enabled on a per-reader basis. Each reader has its own USB serial number, and direct
     control needs to be unequivocally enabled for this serial number. This can be done by modifying the Windows Registry
     either using <code>regedit</code> or custom software.</p>
 
