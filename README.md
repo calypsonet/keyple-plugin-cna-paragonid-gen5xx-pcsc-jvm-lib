@@ -78,7 +78,7 @@ are doing.
 **Note:** The exact Registry path and USB serial number may vary depending on the specific reader model and/or on your
 specific setup.
 
-# Plugin Specifics
+# Plugin specific features
 
 This plugin is not observable, which means that the reader or readers to be used by the plugin must be connected to the
 machine at the launch of the application.
@@ -123,7 +123,7 @@ Ultimately, when a single GEN5XX reader is connected, the names of the 5 readers
     - "`ASK-RFID CPL108 [Contactless ] (1122334455667788) 00 00 SAM SLOT 2`"
     - "`ASK-RFID CPL108 [Contactless ] (1122334455667788) 00 00 SAM SLOT 3`"
 
-## Contactless Reader Specifics
+## Contactless reader specific features
 
 The reader is observable, meaning that the application can register as an observer to be notified of card insertions and
 removals. It is therefore recommended to implement this reader using the selection scheduling as defined by the Keyple
@@ -144,8 +144,7 @@ The `setSharingMode(...)` method is identical to the one implemented by the stan
 
 ### Firmware Version
 
-The `readFirmwareVersion()` method allows reading the version string in the format "GEN
-
+The `readFirmwareVersion()` method allows reading the version string in the format "GEN 
 5XX CSC xx.yy<iii> Mmm jj yyy HH:MM:SS (C) ASK SAMs".
 
 ### CCID Serial Number
@@ -162,11 +161,15 @@ potentially invalidate or require adjustments to these settings.
 
 The `readVasupValue()` and `writeVasupValue(...)` methods allow reading and setting the content of the VASUP frames
 defined by the ECP. The `readEcpProperties()` and `writeEcpProperties(...)` methods configure the ECP for protocols A
-and B. These parameters can be stored in two ways in the reader: volatile (RAM type memory) or non-volatile (EEPROM type
-memory). Volatile means they return to their previous value upon every RESET. It is recommended to use the non-volatile
-type and thus rewrite them at every application launch to avoid a dependence on the reader's previous state.
+and B. 
 
-## Contact Readers Specifics
+These parameters can be stored in two ways in the reader: volatile (RAM type memory) or non-volatile (EEPROM type
+memory). Volatile means they return to their previous value upon every RESET.
+
+It is recommended to use the non-volatile type and thus rewrite them at every application launch to avoid a dependence 
+on the reader's previous state.
+
+## Contact readers specific features
 
 This section outlines the specialized functionalities provided for contact readers by the plugin.
 
