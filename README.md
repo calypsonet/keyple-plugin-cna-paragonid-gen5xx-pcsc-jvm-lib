@@ -174,13 +174,16 @@ This section outlines the specialized functionalities provided for contact reade
 
 The `enableInnovatronHSP()` method enables the Innovatron High Speed protocol. This protocol, when enabled and supported
 by the SAM, is prioritized over the standard ISO protocol.
+
 **Note 1:** This protocol is disabled by default.
+
 **Note 2:** If the SAM does not support the Innovatron High Speed protocol, or if it is not enabled, the ISO protocol
 will be used (T=0 or T=1).
 
 ### ISO/IEC 7816 T=1 Protocol
 
 The `enableIso7816T1()` method enables the ISO/IEC 7816 T=1 protocol.
+
 **Note:** The default mode for the reader is T=0.
 
 ### ISO/IEC PPS Speed Negotiation
