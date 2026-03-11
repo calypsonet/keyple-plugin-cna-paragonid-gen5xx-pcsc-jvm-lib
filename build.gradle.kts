@@ -3,16 +3,9 @@
 ///////////////////////////////////////////////////////////////////////////////
 plugins {
     java
-    id("com.diffplug.spotless") version "5.10.2"
+    id("com.diffplug.spotless") version "8.2.1"
     jacoco
     id("maven-publish")
-}
-buildscript {
-    repositories {
-        mavenLocal()
-        maven(url = "https://repo.eclipse.org/service/local/repositories/maven_central/content")
-        mavenCentral()
-    }
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -55,22 +48,22 @@ publishing {
 ///////////////////////////////////////////////////////////////////////////////
 //  TASKS CONFIGURATION
 ///////////////////////////////////////////////////////////////////////////////
-tasks {
-    spotless {
-        java {
-            target("src/**/*.java")
-            licenseHeaderFile("${project.rootDir}/LICENSE_HEADER_SNCF")
-            importOrder("java", "javax", "org", "com", "")
-            removeUnusedImports()
-            googleJavaFormat()
-        }
+spotless {
+    java {
+        target("src/**/*.java")
+        licenseHeaderFile("${project.rootDir}/LICENSE_HEADER_SNCF")
+        importOrder("java", "javax", "org", "com", "")
+        googleJavaFormat()
     }
-    javadoc {
+}
+tasks {
+    withType<Javadoc> {
         options.overview = "src/main/javadoc/overview.html"
+        val dest = destinationDir
         doLast {
             copy {
                 from("src/main/javadoc/stylesheet.css")
-                into(destinationDir!!.path)
+                into(dest!!)
             }
         }
     }
