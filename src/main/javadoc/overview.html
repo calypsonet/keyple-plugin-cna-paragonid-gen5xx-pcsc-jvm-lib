@@ -5,6 +5,10 @@
     functionalities defined by the Keyple APIs, please refer to the online documentation available at <a
             href="https://keyple.org">https://keyple.org</a>.</p>
 
+<p>This plugin is intended to be used alongside the <strong>standard Keyple PC/SC plugin</strong>, which provides the
+    contactless reader. This add-on complements it by providing the SAM slot readers and proprietary firmware
+    configuration.</p>
+
 <h1>Paragon ID Readers</h1>
 <p>Paragon ID Gen5XXX series readers are multiprotocol readers integrating an ISO/IEC 14443 contactless interface and 4
     ISO/IEC 7816 contact interfaces corresponding to as many internal slots for hosting SAMs.</p>
@@ -70,20 +74,16 @@ HKEY_LOCAL_MACHINE
     <li>Under this key, create a new DWORD registry entry called <code>EscapeCommandEnable</code></li>
     <li>Set the value of "EscapeCommandEnabled" to 1 to enable direct control of the smart card reader.</li>
     <li>After writing the value, unplug and plug the smart card reader again, or restart the computer, to allow the
-        driver to
-        take the new parameter into account.
+        driver to take the new parameter into account.
     </li>
 </ol>
 
 <p>Please exercise caution when modifying the Windows Registry, as errors can lead to system issues. It is recommended
-    to
-    back up the Registry before making any changes and to perform these modifications only if you are confident in what
-    you
-    are doing.</p>
+    to back up the Registry before making any changes and to perform these modifications only if you are confident in
+    what you are doing.</p>
 
 <p><strong>Note:</strong> The exact Registry path and USB serial number may vary depending on the specific reader model
-    and/or on your
-    specific setup.</p>
+    and/or on your specific setup.</p>
 
 <h1>Plugin specific features</h1>
 <p>This plugin is not observable, which means that the reader or readers to be used by the plugin must be connected to
@@ -91,34 +91,33 @@ HKEY_LOCAL_MACHINE
 
 <p>When registering the plugin with the Keyple SmartCardService, the present PC/SC readers are enumerated and filtered
     by their names. Readers whose name does not contain the string "GEN5XX" are ignored. Readers whose name contains the
-    string "GEN5XX" are subject to special treatment in that the plugin will create 5 Keyple CardReaders:</p>
-<ul>
-    <li>1 contactless reader,</li>
-    <li>4 contact readers corresponding to each of the SAM slots present.</li>
-</ul>
-<p>The GEN5XX reader materializes as a single reader in the PC/SC sense and it is the contactless reader. This reader is
-    somewhat the "parent" of the contact readers created by the plugin.</p>
+    string "GEN5XX" are subject to special treatment in that the plugin will create 4 Keyple CardReaders corresponding
+    to each of the SAM slots present.</p>
 
-<p>The name of the contactless reader is that given by the PC/SC layer of the machine on which the plugin runs. It
-    consists of the concatenation of strings deduced from fields present in the USB CCID descriptor:</p>
+<p>The contactless reader of the GEN5XX device is provided by the <strong>standard Keyple PC/SC plugin</strong>, not by
+    this add-on. The terminal name, as assigned by the PC/SC layer, is the common key that links the contactless reader
+    (exposed by the PC/SC plugin) to the SAM readers and the device configuration (exposed by this add-on).</p>
+
+<p>The terminal name consists of the concatenation of strings deduced from fields present in the USB CCID
+    descriptor:</p>
 <ul>
     <li>manufacturer's name ("ASK-RFID"),</li>
     <li>product name and type ("GEN5XX CCID" or "CPL108 [Contactless ]" according to the platform),</li>
-    <li>serial number (only under Linux).</li>
-    <li>instance number (in case multiple readers of the same type are connected),</li>
+    <li>serial number (only under Linux),</li>
+    <li>instance number (in case multiple readers of the same type are connected).</li>
 </ul>
 <p>The formatting of the resulting string (brackets, separators, order of fields, etc) may vary from one platform to
     another.</p>
 
-<p>The name of the contact readers is formed by concatenating the name of the parent contactless reader (including its
-    instance number) and a suffix "SAM SLOT X" where "X" is the slot index ranging from 0 to 3.</p>
+<p>The name of the SAM readers is formed by concatenating the terminal name (including its instance number) and a suffix
+    "SAM SLOT X" where "X" is the slot index ranging from 0 to 3.</p>
 
-<p>Ultimately, when a single GEN5XX reader is connected, the names of the 5 readers are, for example:</p>
+<p>Ultimately, when a single GEN5XX reader is connected, the names of the 4 SAM readers provided by this add-on are,
+    for example:</p>
 
 <ul>
     <li>Under Windows:
         <ul>
-            <li>"<code>ASK-RFID GEN5XX CCID 0</code>"</li>
             <li>"<code>ASK-RFID GEN5XX CCID 0 SAM SLOT 0</code>"</li>
             <li>"<code>ASK-RFID GEN5XX CCID 0 SAM SLOT 1</code>"</li>
             <li>"<code>ASK-RFID GEN5XX CCID 0 SAM SLOT 2</code>"</li>
@@ -127,7 +126,6 @@ HKEY_LOCAL_MACHINE
     </li>
     <li>Under Linux:
         <ul>
-            <li>"<code>ASK-RFID CPL108 [Contactless ] (1122334455667788) 00 00</code>"</li>
             <li>"<code>ASK-RFID CPL108 [Contactless ] (1122334455667788) 00 00 SAM SLOT 0</code>"</li>
             <li>"<code>ASK-RFID CPL108 [Contactless ] (1122334455667788) 00 00 SAM SLOT 1</code>"</li>
             <li>"<code>ASK-RFID CPL108 [Contactless ] (1122334455667788) 00 00 SAM SLOT 2</code>"</li>
@@ -135,33 +133,26 @@ HKEY_LOCAL_MACHINE
         </ul>
     </li>
 </ul>
+<p>The contactless reader exposed by the standard PC/SC plugin for the same device would be named, respectively,
+    "<code>ASK-RFID GEN5XX CCID 0</code>" (Windows) or
+    "<code>ASK-RFID CPL108 [Contactless ] (1122334455667788) 00 00</code>" (Linux).</p>
 
-<h2>Contactless reader specific features</h2>
-<p>The reader is observable, meaning that the application can register as an observer to be notified of card insertions
-    and removals. It is therefore recommended to implement this reader using the selection scheduling as defined by the
-    Keyple API.</p>
-
-<p>The extension of the reader offers functionalities specific to this Paragon ID device. To access the contactless
-    reader extension, use a procedure of the type:</p>
-<pre>ParagonIDGen5xxContactlessReader readerExtension = plugin.getReaderExtension(ParagonIDGen5xxContactlessReader.class, cardReader.getName());</pre>
-<p>The specific functionalities are defined as follows:</p>
-
-<h3>PC/SC Parameters</h3>
-<p>The <code>setSharingMode(...)</code> method is identical to the method implemented by the standard Keyple PC/SC
-    plugin.</p>
+<h2>Device configuration</h2>
+<p>The <code>ParagonIDGen5xxDevice</code> interface provides access to the proprietary firmware configuration of the
+    device. It is obtained from the plugin extension via <code>getDevices()</code>, which returns a map keyed by
+    terminal name.</p>
 
 <h3>Firmware Version</h3>
 <p>The <code>readFirmwareVersion()</code> method allows reading the version string in the format "GEN5XX CSC xx.yy&lt;iii&gt;
     Mmm jj yyy HH:MM:SS (C) ASK SAMs".</p>
 
 <h3>CCID Serial Number</h3>
-<p>The <code>readCcidSerialNumber()</code> and <code>writeSerialNumber(byte[] serialNumber)</code> methods allow reading
-    and writing the CCID serial number of the reader (8 bytes). This number is not personalized by the manufacturer but
-    is writable at any time. This is the number that appears in the reader's name under Linux.
+<p>The <code>readCcidSerialNumber()</code> and <code>writeCcidSerialNumber(byte[] serialNumber)</code> methods allow
+    reading and writing the CCID serial number of the reader (8 bytes). This number is not personalized by the
+    manufacturer but is writable at any time. This is the number that appears in the reader's name under Linux.
     <br>Under Windows, altering the CCID serial number can affect any modifications previously made to the Windows
     Registry settings for the device (as outlined below). It's important to note that changes in the CCID serial number
     could potentially invalidate or require adjustments to these settings.</p>
-
 
 <h3>ECP Parameters</h3>
 <p>The <code>readVasupValue()</code> and <code>writeVasupValue(...)</code> methods allow reading and setting the content
@@ -175,7 +166,7 @@ HKEY_LOCAL_MACHINE
 <p>This section outlines the specialized functionalities provided for contact readers by the plugin.</p>
 
 <h3>Innovatron High Speed Protocol</h3>
-<p>The <code>enableInnovatronHSP()</code> method enables the Innovatron High Speed protocol. This protocol, when enabled
+<p>The <code>enableInnovatronHsp()</code> method enables the Innovatron High Speed protocol. This protocol, when enabled
     and supported by the SAM, is prioritized over the standard ISO protocol.</p>
 <p><strong>Note 1:</strong> This protocol is disabled by default.</p>
 <p><strong>Note 2:</strong> If the SAM does not support the Innovatron High Speed protocol, or if it is not enabled, the
@@ -186,37 +177,42 @@ HKEY_LOCAL_MACHINE
 <p><strong>Note:</strong> The default mode for the reader is T=0.</p>
 
 <h3>ISO/IEC PPS Speed Negotiation</h3>
-<p>The <code>setFiDiForPPSNegotiation(byte fiDi)</code> method sets the FI/DI value for Protocol and Parameter Selection
-    (PPS) negotiation.</p>
+<p>The <code>setFiDiForPpsNegotiation(byte fiDi)</code> method sets the FI/DI value for Protocol and Parameter
+    Selection (PPS) negotiation.</p>
 <p>This configuration is vital for optimizing communication protocols between the reader and smart cards. The default
     value is 0x96. For a detailed understanding, refer to the ISO/IEC 7816 standard that defines the PPS protocol.</p>
 
 <h2>Basic Implementation Example</h2>
 <pre>
-    // Register the Paragon ID Gen5xx plugin
-    Plugin plugin =
+    // Register the standard PC/SC plugin for the contactless reader
+    Plugin pcscPlugin =
+            SmartCardServiceProvider.getService().registerPlugin(PcscPluginFactoryBuilder.builder().build());
+
+    // Register the Paragon ID Gen5xx add-on for SAM readers and device configuration
+    Plugin addonPlugin =
             SmartCardServiceProvider.getService().registerPlugin(ParagonIDGen5xxPluginFactoryProvider.getFactory());
 
-    // Find the contactless card reader
-    CardReader cardReader = null;
-    for (String readerName : plugin.getReaderNames()) {
-      logger.info("Found reader: {}", readerName);
-      // The name of the contactless reader does not contain the word "SAM".
-      if (!readerName.contains("SAM")) {
-        cardReader = plugin.getReader(readerName);
+    // Get the contactless reader from the PC/SC plugin (name contains "GEN5XX")
+    CardReader contactlessReader = null;
+    for (String readerName : pcscPlugin.getReaderNames()) {
+      if (readerName.contains("GEN5XX")) {
+        contactlessReader = pcscPlugin.getReader(readerName);
+        break;
       }
     }
 
-    // Retrieve the contactless reader extension
-    ParagonIDGen5xxContactlessReader readerExtension =
-        plugin.getReaderExtension(ParagonIDGen5xxContactlessReader.class, contactlessCardReader.getName());
+    // Get the device configurator for this physical device
+    ParagonIDGen5xxDevice device =
+            addonPlugin.getExtension(ParagonIDGen5xxPlugin.class)
+                       .getDevices()
+                       .get(contactlessReader.getName());
 
     // Read firmware version
-    String firmwareVersion = readerExtension.readFirmwareVersion();
+    String firmwareVersion = device.readFirmwareVersion();
 
-    // Retrieve the SAM reader 0
-    CardReader samReader0 = plugin.getReader(cardReader.getName() + " SAM SLOT 0");
+    // Get the SAM reader 0 associated with the same physical device
+    CardReader samReader0 = addonPlugin.getReader(contactlessReader.getName() + " SAM SLOT 0");
 </pre>
-<p>The principles outlined below also apply to other settings specific to contactless and contact readers</p>.
+<p>The principles outlined above also apply to other settings specific to contact readers.</p>
 </body>
 </html>

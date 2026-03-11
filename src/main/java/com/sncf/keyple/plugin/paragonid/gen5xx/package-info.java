@@ -1,2 +1,9 @@
-/** Contains the APIs needed to manage PC/SC readers in a Keyple-based application. */
+/**
+ * Paragon ID GEN5XX add-on plugin for Keyple.
+ *
+ * <p>Provides 4 SAM slot readers and proprietary firmware configuration ({@link
+ * com.sncf.keyple.plugin.paragonid.gen5xx.ParagonIDGen5xxDevice}) for Paragon ID GEN5XX PC/SC
+ * readers. Intended to be used alongside the standard Keyple PC/SC plugin, which provides the
+ * contactless reader.
+ */
 package com.sncf.keyple.plugin.paragonid.gen5xx;

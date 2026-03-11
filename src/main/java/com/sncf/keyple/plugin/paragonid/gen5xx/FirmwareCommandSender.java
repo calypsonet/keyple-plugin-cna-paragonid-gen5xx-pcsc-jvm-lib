@@ -36,12 +36,11 @@ class FirmwareCommandSender {
   }
 
   /**
-   * Sends a firmware command to the connected ParagonIDGen5xxContactlessReader and returns the
-   * response.
+   * Sends a firmware command to the Paragon ID Gen5XX device and returns the response.
    *
-   * @param command The firmware command to send to the reader.
-   * @return The response from the reader as a byte array, excluding the status byte.
-   * @throws ReaderIOException If there is an error in transmitting the command to the reader.
+   * @param command The firmware command to send to the device.
+   * @return The response from the device as a byte array, excluding the status byte.
+   * @throws ReaderIOException If there is an error in transmitting the command to the device.
    */
   byte[] send(FirmwareCommand command) throws ReaderIOException {
     if (logger.isTraceEnabled()) {

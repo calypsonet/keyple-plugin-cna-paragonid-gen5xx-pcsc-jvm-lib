@@ -35,8 +35,8 @@ class ParagonIDGen5xxContactReaderAdapter implements ParagonIDGen5xxContactReade
   private byte fiDi = DEFAULT_FIDI_FOR_PPS;
 
   /**
-   * Constructs a new {@code IalContactReaderAdapter} instance associated with the specified slot
-   * number and card terminal.
+   * Constructs a new {@code ParagonIDGen5xxContactReaderAdapter} instance associated with the
+   * specified slot number and card terminal.
    *
    * @param slotNumber The slot number of the card reader (1, 2, 3, or 4).
    * @param rootReaderName The root reader name.
