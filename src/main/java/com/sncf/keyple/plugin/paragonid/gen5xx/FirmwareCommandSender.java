@@ -22,16 +22,16 @@ import org.slf4j.LoggerFactory;
  */
 class FirmwareCommandSender {
   private static final Logger logger = LoggerFactory.getLogger(FirmwareCommandSender.class);
-  private final ParagonIDGen5xxContactlessReaderAdapter rootReader;
+  private final ParagonIDGen5xxDeviceAdapter rootReader;
 
   /**
    * Constructs a new FirmwareCommandSender instance.
    *
-   * @param rootReader The adapter for the ParagonIDGen5xxContactlessReader that this sender will
-   *     communicate with.
+   * @param rootReader The adapter for the ParagonIDGen5xxDevice that this sender will communicate
+   *     with.
    * @since 1.0.0
    */
-  FirmwareCommandSender(ParagonIDGen5xxContactlessReaderAdapter rootReader) {
+  FirmwareCommandSender(ParagonIDGen5xxDeviceAdapter rootReader) {
     this.rootReader = rootReader;
   }
 

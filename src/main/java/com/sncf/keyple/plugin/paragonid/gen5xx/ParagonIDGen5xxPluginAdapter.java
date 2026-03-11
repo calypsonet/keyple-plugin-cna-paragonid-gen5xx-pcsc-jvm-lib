@@ -9,7 +9,10 @@
 package com.sncf.keyple.plugin.paragonid.gen5xx;
 
 import java.io.IOException;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import javax.smartcardio.CardException;
 import javax.smartcardio.CardTerminal;
@@ -24,7 +27,8 @@ import org.slf4j.LoggerFactory;
 class ParagonIDGen5xxPluginAdapter implements ParagonIDGen5xxPlugin, PluginSpi {
   private static final Logger logger = LoggerFactory.getLogger(ParagonIDGen5xxPluginAdapter.class);
   private static final String PARAGON_ID_GEN_5_XX_READER_IDENTIFIER = "GEN5XX";
-  private final Set<ReaderSpi> readerSpis = new HashSet<>(5);
+  private final Set<ReaderSpi> readerSpis = new HashSet<>();
+  private final Map<String, ParagonIDGen5xxDeviceAdapter> devices = new HashMap<>();
 
   /**
    * {@inheritDoc}
@@ -56,11 +60,10 @@ class ParagonIDGen5xxPluginAdapter implements ParagonIDGen5xxPlugin, PluginSpi {
   }
 
   private void processTerminal(CardTerminal terminal) {
-    ParagonIDGen5xxContactlessReaderAdapter contactlessReader =
-        new ParagonIDGen5xxContactlessReaderAdapter(terminal);
+    ParagonIDGen5xxDeviceAdapter deviceAdapter = new ParagonIDGen5xxDeviceAdapter(terminal);
     String firmwareVersion;
     try {
-      firmwareVersion = contactlessReader.readFirmwareVersion();
+      firmwareVersion = deviceAdapter.readFirmwareVersion();
     } catch (IOException e) {
       // not a compliant reader
       return;
@@ -71,12 +74,22 @@ class ParagonIDGen5xxPluginAdapter implements ParagonIDGen5xxPlugin, PluginSpi {
       return;
     }
     logger.info("Firmware version: {}", firmwareVersion);
-    readerSpis.add(contactlessReader);
+    devices.put(deviceAdapter.getName(), deviceAdapter);
     for (byte i = 1; i <= 4; i++) {
       readerSpis.add(
           new ParagonIDGen5xxContactReaderAdapter(
-              i, contactlessReader.getName(), contactlessReader.getFirmwareCommandSender()));
+              i, deviceAdapter.getName(), deviceAdapter.getFirmwareCommandSender()));
     }
+  }
+
+  /**
+   * {@inheritDoc}
+   *
+   * @since 2.0.0
+   */
+  @Override
+  public Map<String, ParagonIDGen5xxDevice> getDevices() {
+    return Collections.unmodifiableMap(devices);
   }
 
   /**
