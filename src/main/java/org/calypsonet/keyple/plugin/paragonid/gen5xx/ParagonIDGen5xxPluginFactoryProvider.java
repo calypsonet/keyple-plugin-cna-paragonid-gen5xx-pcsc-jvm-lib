@@ -6,22 +6,25 @@
  * Unauthorized copying of this file, via any medium, is strictly prohibited.
  * Proprietary and confidential.
  ************************************************************************************** */
-package com.sncf.keyple.plugin.paragonid.gen5xx;
+package org.calypsonet.keyple.plugin.paragonid.gen5xx;
 
 /**
- * Provides constant values for the plugin.
+ * Provider for the {@link ParagonIDGen5xxPluginFactory}.
  *
  * @since 1.0.0
  */
-public class ParagonIDGen5xxConstants {
+public final class ParagonIDGen5xxPluginFactoryProvider {
 
   // Private constructor to prevent instantiation of this class
-  private ParagonIDGen5xxConstants() {}
+  private ParagonIDGen5xxPluginFactoryProvider() {}
 
   /**
-   * The plugin identification string.
+   * Returns a new instance of {@link ParagonIDGen5xxPluginFactory}.
    *
+   * @return A non-null {@link ParagonIDGen5xxPluginFactory}.
    * @since 1.0.0
    */
-  public static final String PLUGIN_NAME = "PARAGON_ID_GEN5XX";
+  public static ParagonIDGen5xxPluginFactory getFactory() {
+    return new ParagonIDGen5xxPluginFactoryAdapter();
+  }
 }

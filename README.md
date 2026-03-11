@@ -224,3 +224,10 @@ The principles outlined below also apply to other settings specific to contact r
 ## About the source code
 
 The code is built with **Gradle** and is compliant with **Java 1.8** in order to address a wide range of applications.
+
+# Sponsor
+
+This library was originally developed and contributed free of charge by **SNCF** (Société Nationale des Chemins de fer
+Français), as part of their commitment to open interoperability standards in the public transport sector.
+
+<img src="docs/images/logo-sncf.svg" alt="SNCF logo" height="80"/>

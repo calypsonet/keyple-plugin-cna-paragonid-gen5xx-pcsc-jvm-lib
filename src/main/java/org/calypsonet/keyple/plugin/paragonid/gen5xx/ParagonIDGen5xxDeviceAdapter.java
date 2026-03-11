@@ -6,10 +6,10 @@
  * Unauthorized copying of this file, via any medium, is strictly prohibited.
  * Proprietary and confidential.
  ************************************************************************************** */
-package com.sncf.keyple.plugin.paragonid.gen5xx;
+package org.calypsonet.keyple.plugin.paragonid.gen5xx;
 
-import static com.sncf.keyple.plugin.paragonid.gen5xx.FirmwareCscCommandId.SOFTWARE_VERSION;
-import static com.sncf.keyple.plugin.paragonid.gen5xx.ParagonIDGen5xxDevice.StorageType.NON_VOLATILE;
+import static org.calypsonet.keyple.plugin.paragonid.gen5xx.FirmwareCscCommandId.SOFTWARE_VERSION;
+import static org.calypsonet.keyple.plugin.paragonid.gen5xx.ParagonIDGen5xxDevice.StorageType.NON_VOLATILE;
 
 import java.io.IOException;
 import java.util.Arrays;
