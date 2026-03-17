@@ -1,5 +1,5 @@
 /* **************************************************************************************
- * Copyright (c) 2023 Calypso Networks Association https://www.calypsonet.org/
+ * Copyright (c) 2026 Calypso Networks Association https://www.calypsonet.org/
  * Copyright (c) 2023 SNCF https://www.sncf.com/
  *
  * See the NOTICE file(s) distributed with this work for additional information
