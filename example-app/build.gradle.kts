@@ -53,7 +53,10 @@ dependencies {
 
   // Paragon ID Gen5xx plugin – manages the SAM slots of the Gen5xx reader
   // Prerequisites: run `./gradlew publishToMavenLocal` in the parent project first
-  implementation("org.calypsonet.keyple:keyple-plugin-cna-paragonid-gen5xx-pcsc-jvm-lib:1.0.0-SNAPSHOT") { isChanging = true }
+  implementation(
+      "org.calypsonet.keyple:keyple-plugin-cna-paragonid-gen5xx-pcsc-jvm-lib:1.0.0-SNAPSHOT") {
+        isChanging = true
+      }
 
   // Logging
   implementation("org.slf4j:slf4j-simple:1.7.32")

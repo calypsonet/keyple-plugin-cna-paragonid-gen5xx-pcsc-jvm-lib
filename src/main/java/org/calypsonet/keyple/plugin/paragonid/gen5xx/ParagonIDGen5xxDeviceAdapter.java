@@ -249,6 +249,10 @@ class ParagonIDGen5xxDeviceAdapter implements ParagonIDGen5xxDevice {
       } catch (ReaderIOException e) {
         throw new IOException("An error occurred while reading device EEPROM", e);
       }
+      if (firmwareResponse.length < 2) {
+        throw new IOException(
+            "Bad length in response to read device EEPROM: " + firmwareResponse.length);
+      }
       result[i] = firmwareResponse[1];
     }
     return result;
@@ -274,6 +278,9 @@ class ParagonIDGen5xxDeviceAdapter implements ParagonIDGen5xxDevice {
                     new byte[] {(byte) (startIndex + i), data[i]}));
       } catch (ReaderIOException e) {
         throw new IOException("An error occurred while writing device EEPROM", e);
+      }
+      if (firmwareResponse.length < 1) {
+        throw new IOException("Empty response while writing device EEPROM");
       }
       if (firmwareResponse[0] != 1) {
         throw new IOException(
