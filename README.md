@@ -69,7 +69,7 @@ Replace "xxxxxxxxxxxxxxxx" with the serial number of the specific smart card rea
 
 3. Under this key, create a new DWORD registry entry called `EscapeCommandEnable`
 
-4. Set the value of "EscapeCommandEnabled" to 1 to enable direct control of the smart card reader.
+4. Set the value of "EscapeCommandEnable" to 1 to enable direct control of the smart card reader.
 
 5. After writing the value, unplug and plug the smart card reader again, or restart the computer, to allow the driver to
    take the new parameter into account.

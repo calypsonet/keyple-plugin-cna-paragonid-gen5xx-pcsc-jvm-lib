@@ -18,10 +18,17 @@ repositories {
     maven(url = "https://oss.sonatype.org/content/repositories/snapshots")
 }
 dependencies {
-    implementation("org.eclipse.keyple:keyple-common-java-api:2.0.0")
-    implementation("org.eclipse.keyple:keyple-plugin-java-api:2.2.0")
-    implementation("org.eclipse.keyple:keyple-util-java-lib:2.3.1")
+    implementation("org.eclipse.keyple:keyple-common-java-api:2.0.2")
+    implementation("org.eclipse.keyple:keyple-plugin-java-api:2.3.2")
+    implementation("org.eclipse.keyple:keyple-util-java-lib:2.4.1")
+    compileOnly("org.eclipse.keyple:keyple-plugin-pcsc-java-lib:2.6.2")
     implementation("org.slf4j:slf4j-api:1.7.32")
+    testImplementation("org.junit.jupiter:junit-jupiter:5.10.2")
+    testImplementation("org.mockito:mockito-core:5.11.0")
+    testImplementation("org.mockito:mockito-junit-jupiter:5.11.0")
+    testImplementation("org.assertj:assertj-core:3.25.3")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+    testRuntimeOnly("org.slf4j:slf4j-simple:1.7.32")
 }
 
 val javaSourceLevel: String by project
@@ -51,12 +58,19 @@ publishing {
 spotless {
     java {
         target("src/**/*.java")
-        licenseHeaderFile("${project.rootDir}/LICENSE_HEADER_SNCF")
+        licenseHeaderFile("${project.rootDir}/LICENSE_HEADER")
         importOrder("java", "javax", "org", "com", "")
         googleJavaFormat()
     }
 }
 tasks {
+    test {
+        useJUnitPlatform()
+        finalizedBy(jacocoTestReport)
+    }
+    jacocoTestReport {
+        dependsOn(test)
+    }
     withType<Javadoc> {
         options.overview = "src/main/javadoc/overview.html"
         val dest = destinationDir

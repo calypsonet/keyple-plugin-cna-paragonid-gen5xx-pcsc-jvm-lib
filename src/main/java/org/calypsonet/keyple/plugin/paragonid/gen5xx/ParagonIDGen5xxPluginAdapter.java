@@ -1,34 +1,41 @@
 /* **************************************************************************************
+ * Copyright (c) 2023 Calypso Networks Association https://www.calypsonet.org/
  * Copyright (c) 2023 SNCF https://www.sncf.com/
  *
- * All rights reserved. This program and the accompanying materials
- * are made available solely under the terms of a private license.
- * Unauthorized copying of this file, via any medium, is strictly prohibited.
- * Proprietary and confidential.
+ * See the NOTICE file(s) distributed with this work for additional information
+ * regarding copyright ownership.
+ *
+ * This program and the accompanying materials are made available under the terms of the
+ * Eclipse Public License 2.0 which is available at http://www.eclipse.org/legal/epl-2.0
+ *
+ * SPDX-License-Identifier: EPL-2.0
  ************************************************************************************** */
 package org.calypsonet.keyple.plugin.paragonid.gen5xx;
 
 import java.io.IOException;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
-import javax.smartcardio.CardException;
-import javax.smartcardio.CardTerminal;
-import javax.smartcardio.CardTerminals;
-import javax.smartcardio.TerminalFactory;
 import org.eclipse.keyple.core.plugin.PluginIOException;
 import org.eclipse.keyple.core.plugin.spi.PluginSpi;
 import org.eclipse.keyple.core.plugin.spi.reader.ReaderSpi;
+import org.eclipse.keyple.plugin.pcsc.PcscReader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 class ParagonIDGen5xxPluginAdapter implements ParagonIDGen5xxPlugin, PluginSpi {
   private static final Logger logger = LoggerFactory.getLogger(ParagonIDGen5xxPluginAdapter.class);
   private static final String PARAGON_ID_GEN_5_XX_READER_IDENTIFIER = "GEN5XX";
+  private final Collection<PcscReader> pcscReaders;
   private final Set<ReaderSpi> readerSpis = new HashSet<>();
   private final Map<String, ParagonIDGen5xxDeviceAdapter> devices = new HashMap<>();
+
+  ParagonIDGen5xxPluginAdapter(Collection<PcscReader> pcscReaders) {
+    this.pcscReaders = pcscReaders;
+  }
 
   /**
    * {@inheritDoc}
@@ -47,25 +54,23 @@ class ParagonIDGen5xxPluginAdapter implements ParagonIDGen5xxPlugin, PluginSpi {
    */
   @Override
   public Set<ReaderSpi> searchAvailableReaders() throws PluginIOException {
-    CardTerminals terminals = TerminalFactory.getDefault().terminals();
-    try {
-      for (CardTerminal terminal : terminals.list()) {
-        processTerminal(terminal);
-      }
-    } catch (CardException e) {
-      throw new PluginIOException(
-          "Error while getting the available readers: " + e.getMessage(), e);
+    for (PcscReader pcscReader : pcscReaders) {
+      processReader(pcscReader);
     }
     return readerSpis;
   }
 
-  private void processTerminal(CardTerminal terminal) {
-    ParagonIDGen5xxDeviceAdapter deviceAdapter = new ParagonIDGen5xxDeviceAdapter(terminal);
+  private void processReader(PcscReader pcscReader) {
+    String readerName = ((ReaderSpi) pcscReader).getName();
+    ParagonIDGen5xxDeviceAdapter deviceAdapter = new ParagonIDGen5xxDeviceAdapter(pcscReader);
     String firmwareVersion;
     try {
       firmwareVersion = deviceAdapter.readFirmwareVersion();
     } catch (IOException e) {
       // not a compliant reader
+      if (logger.isDebugEnabled()) {
+        logger.debug("Reader '{}' is not a compliant reader: {}", readerName, e.getMessage(), e);
+      }
       return;
     }
     if (!firmwareVersion.toUpperCase().contains(PARAGON_ID_GEN_5_XX_READER_IDENTIFIER)) {

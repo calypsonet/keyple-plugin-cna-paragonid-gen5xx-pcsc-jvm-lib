@@ -1,10 +1,14 @@
 /* **************************************************************************************
+ * Copyright (c) 2023 Calypso Networks Association https://www.calypsonet.org/
  * Copyright (c) 2023 SNCF https://www.sncf.com/
  *
- * All rights reserved. This program and the accompanying materials
- * are made available solely under the terms of a private license.
- * Unauthorized copying of this file, via any medium, is strictly prohibited.
- * Proprietary and confidential.
+ * See the NOTICE file(s) distributed with this work for additional information
+ * regarding copyright ownership.
+ *
+ * This program and the accompanying materials are made available under the terms of the
+ * Eclipse Public License 2.0 which is available at http://www.eclipse.org/legal/epl-2.0
+ *
+ * SPDX-License-Identifier: EPL-2.0
  ************************************************************************************** */
 package org.calypsonet.keyple.plugin.paragonid.gen5xx;
 
@@ -43,10 +47,26 @@ class FirmwareCommandSender {
    * @throws ReaderIOException If there is an error in transmitting the command to the device.
    */
   byte[] send(FirmwareCommand command) throws ReaderIOException {
+    byte[] commandBytes = command.getCommandBytes();
     if (logger.isTraceEnabled()) {
-      logger.trace("Firmware command: {}", HexUtil.toHex(command.getCommandBytes()));
+      logger.trace(
+          "Firmware command (len={}): {}", commandBytes.length, HexUtil.toHex(commandBytes));
     }
-    byte[] commandResponse = rootReader.transmitControlCommand(command.getCommandBytes());
+
+    // Workaround for the multiple of 64-byte total length issue (likely linked to USB 64-byte
+    // packets)
+    // Total length = 10 (CCID header) + commandBytes.length
+    if ((commandBytes.length + 10) % 64 == 0) {
+      if (logger.isTraceEnabled()) {
+        logger.trace("Applying length workaround: adding padding byte to multiple of 64");
+      }
+      byte[] paddedCommand = new byte[commandBytes.length + 1];
+      System.arraycopy(commandBytes, 0, paddedCommand, 0, commandBytes.length);
+      paddedCommand[commandBytes.length] = 0x00; // Dummy padding byte
+      commandBytes = paddedCommand;
+    }
+
+    byte[] commandResponse = rootReader.transmitControlCommand(commandBytes);
     if (commandResponse != null && commandResponse.length > 1) {
       byte[] responseData = new byte[commandResponse.length - 1];
       System.arraycopy(commandResponse, 1, responseData, 0, responseData.length);

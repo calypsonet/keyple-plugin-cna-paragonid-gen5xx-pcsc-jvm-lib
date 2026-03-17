@@ -1,10 +1,14 @@
 /* **************************************************************************************
+ * Copyright (c) 2023 Calypso Networks Association https://www.calypsonet.org/
  * Copyright (c) 2023 SNCF https://www.sncf.com/
  *
- * All rights reserved. This program and the accompanying materials
- * are made available solely under the terms of a private license.
- * Unauthorized copying of this file, via any medium, is strictly prohibited.
- * Proprietary and confidential.
+ * See the NOTICE file(s) distributed with this work for additional information
+ * regarding copyright ownership.
+ *
+ * This program and the accompanying materials are made available under the terms of the
+ * Eclipse Public License 2.0 which is available at http://www.eclipse.org/legal/epl-2.0
+ *
+ * SPDX-License-Identifier: EPL-2.0
  ************************************************************************************** */
 package org.calypsonet.keyple.plugin.paragonid.gen5xx;
 
@@ -13,12 +17,11 @@ import static org.calypsonet.keyple.plugin.paragonid.gen5xx.ParagonIDGen5xxDevic
 
 import java.io.IOException;
 import java.util.Arrays;
-import javax.smartcardio.Card;
-import javax.smartcardio.CardException;
-import javax.smartcardio.CardTerminal;
 import org.eclipse.keyple.core.plugin.ReaderIOException;
+import org.eclipse.keyple.core.plugin.spi.reader.ReaderSpi;
 import org.eclipse.keyple.core.util.Assert;
 import org.eclipse.keyple.core.util.HexUtil;
+import org.eclipse.keyple.plugin.pcsc.PcscReader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -30,35 +33,23 @@ import org.slf4j.LoggerFactory;
 class ParagonIDGen5xxDeviceAdapter implements ParagonIDGen5xxDevice {
 
   private static final Logger logger = LoggerFactory.getLogger(ParagonIDGen5xxDeviceAdapter.class);
-  private static final int SCARD_CTL_CODE_WINDOWS = 0x00310000 | (3500 << 2);
-  private static final int SCARD_CTL_CODE_OTHERS = 0x42000000 | 1;
-  private static final int SCARD_CTL_CODE;
   private static final String STORAGE_TYPE = "storageType";
-
-  static {
-    if (System.getProperty("os.name").toLowerCase().contains("win")) {
-      SCARD_CTL_CODE = SCARD_CTL_CODE_WINDOWS;
-    } else {
-      SCARD_CTL_CODE = SCARD_CTL_CODE_OTHERS;
-    }
-  }
-
   private static final int CCID_SERIAL_NUMBER_LENGTH = 8;
   private static final int CCID_SERIAL_NUMBER_EEPROM_OFFSET = 0x23;
 
-  private final CardTerminal terminal;
+  private final PcscReader pcscReader;
   private final FirmwareCommandSender firmwareCommandSender;
   private final String name;
 
   /**
    * Constructor.
    *
-   * @param terminal The smartcard.io card terminal.
+   * @param pcscReader The PC/SC reader (from the standard Keyple PC/SC plugin).
    * @since 2.0.0
    */
-  ParagonIDGen5xxDeviceAdapter(CardTerminal terminal) {
-    this.terminal = terminal;
-    this.name = terminal.getName();
+  ParagonIDGen5xxDeviceAdapter(PcscReader pcscReader) {
+    this.pcscReader = pcscReader;
+    this.name = ((ReaderSpi) pcscReader).getName();
     this.firmwareCommandSender = new FirmwareCommandSender(this);
   }
 
@@ -83,7 +74,11 @@ class ParagonIDGen5xxDeviceAdapter implements ParagonIDGen5xxDevice {
   }
 
   /**
-   * Transmits a control command to the reader using a direct PC/SC connection.
+   * Transmits a control command to the reader via the injected PC/SC reader.
+   *
+   * <p>Delegates to {@link PcscReader#transmitControlCommand(int, byte[])} which internally uses
+   * the existing SHARED card connection when a contactless card is present, or opens a temporary
+   * DIRECT connection otherwise.
    *
    * @param command The command payload.
    * @return The response from the reader.
@@ -93,11 +88,8 @@ class ParagonIDGen5xxDeviceAdapter implements ParagonIDGen5xxDevice {
   byte[] transmitControlCommand(byte[] command) throws ReaderIOException {
     Assert.getInstance().notNull(command, "command");
     try {
-      Card virtualCard = terminal.connect("DIRECT");
-      byte[] response = virtualCard.transmitControlCommand(SCARD_CTL_CODE, command);
-      virtualCard.disconnect(false);
-      return response;
-    } catch (CardException e) {
+      return pcscReader.transmitControlCommand(pcscReader.getIoctlCcidEscapeCommandId(), command);
+    } catch (IllegalStateException e) {
       throw new ReaderIOException("Reader failure.", e);
     }
   }

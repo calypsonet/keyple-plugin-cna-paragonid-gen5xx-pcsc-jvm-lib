@@ -1,10 +1,14 @@
 /* **************************************************************************************
+ * Copyright (c) 2023 Calypso Networks Association https://www.calypsonet.org/
  * Copyright (c) 2023 SNCF https://www.sncf.com/
  *
- * All rights reserved. This program and the accompanying materials
- * are made available solely under the terms of a private license.
- * Unauthorized copying of this file, via any medium, is strictly prohibited.
- * Proprietary and confidential.
+ * See the NOTICE file(s) distributed with this work for additional information
+ * regarding copyright ownership.
+ *
+ * This program and the accompanying materials are made available under the terms of the
+ * Eclipse Public License 2.0 which is available at http://www.eclipse.org/legal/epl-2.0
+ *
+ * SPDX-License-Identifier: EPL-2.0
  ************************************************************************************** */
 package org.calypsonet.keyple.plugin.paragonid.gen5xx;
 
@@ -40,7 +44,7 @@ class ParagonIDGen5xxContactReaderAdapter implements ParagonIDGen5xxContactReade
    *
    * @param slotNumber The slot number of the card reader (1, 2, 3, or 4).
    * @param rootReaderName The root reader name.
-   * @param firmwareCommandSender The contactless reader associated with this contact reader.
+   * @param firmwareCommandSender The firmware command sender associated with this contact reader.
    * @since 1.0.0
    */
   ParagonIDGen5xxContactReaderAdapter(
@@ -88,16 +92,19 @@ class ParagonIDGen5xxContactReaderAdapter implements ParagonIDGen5xxContactReade
         case (byte) 0x82:
           logger.debug("Data received in ISO 7816 protocol but speed is fixed at default speed");
           break;
-        case (byte) 0xFF:
-          logger.debug("No data received");
-          break;
         default:
-          throw new IllegalStateException(
-              "Unexpected command status: " + HexUtil.toHex(samResponse[0]));
+          break;
       }
     }
     if (samResponse[0] == (byte) 0xFF) {
       throw new CardIOException("No response from the card after RESET");
+    }
+    if (samResponse[0] != 0x00
+        && samResponse[0] != (byte) 0x80
+        && samResponse[0] != (byte) 0x81
+        && samResponse[0] != (byte) 0x82) {
+      throw new IllegalStateException(
+          "Unexpected command status: " + HexUtil.toHex(samResponse[0]));
     }
     if ((samResponse[0] & (byte) 0xF0) == (byte) 0x80) {
       // send PPS in ISO mode
@@ -105,7 +112,9 @@ class ParagonIDGen5xxContactReaderAdapter implements ParagonIDGen5xxContactReade
           firmwareCommandSender.send(
               new FirmwareCommand(
                   SET_SAM_BAUDRATE_PPS, new byte[] {(byte) (iso7816T1Byte == T0 ? 0 : 1), fiDi}));
-      if (commandResponse[0] == 0) {
+      if (commandResponse == null || commandResponse.length < 1) {
+        logger.warn("Empty response to PPS negotiation command.");
+      } else if (commandResponse[0] == 0) {
         logger.info("PPS negotiation succeeded.");
       } else {
         logger.info("PPS negotiation failed.");
@@ -168,6 +177,9 @@ class ParagonIDGen5xxContactReaderAdapter implements ParagonIDGen5xxContactReade
     byte[] samResponse =
         firmwareCommandSender.send(new FirmwareCommand(SEND_TO_SAM, apduIn, slotNumber, direction));
 
+    if (samResponse == null || samResponse.length < 2) {
+      throw new ReaderIOException("Bad response to SEND_TO_SAM command");
+    }
     if (samResponse[0] == 0) {
       return Arrays.copyOfRange(samResponse, 2, samResponse.length);
     }

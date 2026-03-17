@@ -1,12 +1,19 @@
 /* **************************************************************************************
+ * Copyright (c) 2023 Calypso Networks Association https://www.calypsonet.org/
  * Copyright (c) 2023 SNCF https://www.sncf.com/
  *
- * All rights reserved. This program and the accompanying materials
- * are made available solely under the terms of a private license.
- * Unauthorized copying of this file, via any medium, is strictly prohibited.
- * Proprietary and confidential.
+ * See the NOTICE file(s) distributed with this work for additional information
+ * regarding copyright ownership.
+ *
+ * This program and the accompanying materials are made available under the terms of the
+ * Eclipse Public License 2.0 which is available at http://www.eclipse.org/legal/epl-2.0
+ *
+ * SPDX-License-Identifier: EPL-2.0
  ************************************************************************************** */
 package org.calypsonet.keyple.plugin.paragonid.gen5xx;
+
+import java.util.Collection;
+import org.eclipse.keyple.plugin.pcsc.PcscReader;
 
 /**
  * Provider for the {@link ParagonIDGen5xxPluginFactory}.
@@ -21,10 +28,12 @@ public final class ParagonIDGen5xxPluginFactoryProvider {
   /**
    * Returns a new instance of {@link ParagonIDGen5xxPluginFactory}.
    *
+   * @param pcscReaders The PC/SC readers to be scanned for Gen5xx devices. These are obtained from
+   *     the standard PC/SC Keyple plugin before registering this plugin.
    * @return A non-null {@link ParagonIDGen5xxPluginFactory}.
    * @since 1.0.0
    */
-  public static ParagonIDGen5xxPluginFactory getFactory() {
-    return new ParagonIDGen5xxPluginFactoryAdapter();
+  public static ParagonIDGen5xxPluginFactory provideFactory(Collection<PcscReader> pcscReaders) {
+    return new ParagonIDGen5xxPluginFactoryAdapter(pcscReaders);
   }
 }
