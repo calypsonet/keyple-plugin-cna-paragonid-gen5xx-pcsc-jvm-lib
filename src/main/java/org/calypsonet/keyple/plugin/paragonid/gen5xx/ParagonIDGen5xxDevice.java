@@ -13,14 +13,13 @@
 package org.calypsonet.keyple.plugin.paragonid.gen5xx;
 
 import java.io.IOException;
-import org.eclipse.keyple.core.common.KeyplePluginExtension;
 
 /**
  * Paragon ID GEN5XX device providing access to proprietary firmware settings.
  *
  * @since 2.0.0
  */
-public interface ParagonIDGen5xxDevice extends KeyplePluginExtension {
+public interface ParagonIDGen5xxDevice {
 
   /**
    * Enumeration representing the different types of data storage. Used to specify whether data

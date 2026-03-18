@@ -22,8 +22,6 @@ import org.eclipse.keyple.core.plugin.spi.reader.ReaderSpi;
 import org.eclipse.keyple.core.util.Assert;
 import org.eclipse.keyple.core.util.HexUtil;
 import org.eclipse.keyple.plugin.pcsc.PcscReader;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 /**
  * Implementation of {@link ParagonIDGen5xxDevice}.
@@ -32,7 +30,6 @@ import org.slf4j.LoggerFactory;
  */
 class ParagonIDGen5xxDeviceAdapter implements ParagonIDGen5xxDevice {
 
-  private static final Logger logger = LoggerFactory.getLogger(ParagonIDGen5xxDeviceAdapter.class);
   private static final String STORAGE_TYPE = "storageType";
   private static final int CCID_SERIAL_NUMBER_LENGTH = 8;
   private static final int CCID_SERIAL_NUMBER_EEPROM_OFFSET = 0x23;
@@ -86,7 +83,6 @@ class ParagonIDGen5xxDeviceAdapter implements ParagonIDGen5xxDevice {
    * @since 2.0.0
    */
   byte[] transmitControlCommand(byte[] command) throws ReaderIOException {
-    Assert.getInstance().notNull(command, "command");
     try {
       return pcscReader.transmitControlCommand(pcscReader.getIoctlCcidEscapeCommandId(), command);
     } catch (IllegalStateException e) {

@@ -25,18 +25,19 @@ import org.slf4j.LoggerFactory;
  * @since 1.0.0
  */
 class FirmwareCommandSender {
+
   private static final Logger logger = LoggerFactory.getLogger(FirmwareCommandSender.class);
-  private final ParagonIDGen5xxDeviceAdapter rootReader;
+
+  private final ParagonIDGen5xxDeviceAdapter device;
 
   /**
    * Constructs a new FirmwareCommandSender instance.
    *
-   * @param rootReader The adapter for the ParagonIDGen5xxDevice that this sender will communicate
-   *     with.
+   * @param device The adapter for the ParagonIDGen5xxDevice that this sender will communicate with.
    * @since 1.0.0
    */
-  FirmwareCommandSender(ParagonIDGen5xxDeviceAdapter rootReader) {
-    this.rootReader = rootReader;
+  FirmwareCommandSender(ParagonIDGen5xxDeviceAdapter device) {
+    this.device = device;
   }
 
   /**
@@ -50,7 +51,7 @@ class FirmwareCommandSender {
     byte[] commandBytes = command.getCommandBytes();
     if (logger.isTraceEnabled()) {
       logger.trace(
-          "Firmware command (len={}): {}", commandBytes.length, HexUtil.toHex(commandBytes));
+          "Send [firmwareCommand={}, len={}]", HexUtil.toHex(commandBytes), commandBytes.length);
     }
 
     // Workaround for the multiple of 64-byte total length issue (likely linked to USB 64-byte
@@ -66,18 +67,17 @@ class FirmwareCommandSender {
       commandBytes = paddedCommand;
     }
 
-    byte[] commandResponse = rootReader.transmitControlCommand(commandBytes);
+    byte[] commandResponse = device.transmitControlCommand(commandBytes);
     if (commandResponse != null && commandResponse.length > 1) {
       byte[] responseData = new byte[commandResponse.length - 1];
       System.arraycopy(commandResponse, 1, responseData, 0, responseData.length);
       if (logger.isTraceEnabled()) {
-        logger.trace("Firmware response: {}", HexUtil.toHex(responseData));
+        logger.trace("Receive [firmwareResponse={}]", HexUtil.toHex(responseData));
       }
       return responseData;
     } else {
       throw new ReaderIOException(
-          "Error while transmitting the firmware command: "
-              + HexUtil.toHex(command.getCommandBytes()));
+          "Failed to transmit the firmware command: " + HexUtil.toHex(command.getCommandBytes()));
     }
   }
 }

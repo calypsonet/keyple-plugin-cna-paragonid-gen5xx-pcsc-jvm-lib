@@ -91,12 +91,6 @@ class ParagonIDGen5xxDeviceAdapterTest {
         .isInstanceOf(ReaderIOException.class);
   }
 
-  @Test
-  void transmitControlCommand_nullCommand_throwsIllegalArgumentException() {
-    assertThatThrownBy(() -> adapter.transmitControlCommand(null))
-        .isInstanceOf(IllegalArgumentException.class);
-  }
-
   // ── readFirmwareVersion ───────────────────────────────────────────────────
 
   @Test
