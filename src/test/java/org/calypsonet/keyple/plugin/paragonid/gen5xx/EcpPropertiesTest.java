@@ -78,7 +78,7 @@ class EcpPropertiesTest {
 
   @Test
   void constructor_bytes_bit1SetWithoutBit0_isTreatedAsDisabled() {
-    // bit0=0 → VASUP not enabled → DISABLED regardless of bit1
+    // bit0=0 -> VASUP not enabled -> DISABLED regardless of bit1
     EcpProperties props = new EcpProperties((byte) 0x02, (byte) 0x02);
     assertThat(props.getVasupConfigA()).isEqualTo(EcpProperties.VasupConfig.DISABLED);
     assertThat(props.getVasupConfigB()).isEqualTo(EcpProperties.VasupConfig.DISABLED);
@@ -106,7 +106,7 @@ class EcpPropertiesTest {
         .isEqualTo((byte) 0b00000011);
   }
 
-  // ── Round-trip: enum → byte → enum ──────────────────────────────────────
+  // ── Round-trip: enum -> byte -> enum ──────────────────────────────────────
 
   @ParameterizedTest
   @CsvSource({"DISABLED", "ENABLED", "ENABLED_WITH_RESET_AFTER"})

@@ -98,7 +98,7 @@ class ParagonIDGen5xxContactReaderAdapterTest {
 
   @Test
   void openPhysicalChannel_innovatronMode_setsChannelOpenWithAtr() throws Exception {
-    // samResponse[0]=0x00 → Innovatron, no PPS; ATR = bytes[2..]
+    // samResponse[0]=0x00 -> Innovatron, no PPS; ATR = bytes[2..]
     when(firmwareCommandSender.send(any(FirmwareCommand.class)))
         .thenReturn(new byte[] {0x00, 0x00, 0x3B, (byte) 0x80});
 
@@ -110,7 +110,7 @@ class ParagonIDGen5xxContactReaderAdapterTest {
 
   @Test
   void openPhysicalChannel_isoMode_sendsPpsCommand() throws Exception {
-    // samResponse[0]=0x80 → ISO 7816, PPS must be sent
+    // samResponse[0]=0x80 -> ISO 7816, PPS must be sent
     when(firmwareCommandSender.send(any(FirmwareCommand.class)))
         .thenReturn(new byte[] {(byte) 0x80, 0x00, 0x3B, (byte) 0x90, 0x00}) // RESET_SAM
         .thenReturn(new byte[] {0x00}); // SET_SAM_BAUDRATE_PPS
@@ -123,7 +123,7 @@ class ParagonIDGen5xxContactReaderAdapterTest {
 
   @Test
   void openPhysicalChannel_isoModeWriteProhibited_opensWithoutPps() throws Exception {
-    // samResponse[0]=0x81 → ISO but writing prohibited; (0x81 & 0xF0) = 0x80 → PPS still sent
+    // samResponse[0]=0x81 -> ISO but writing prohibited; (0x81 & 0xF0) = 0x80 -> PPS still sent
     when(firmwareCommandSender.send(any(FirmwareCommand.class)))
         .thenReturn(new byte[] {(byte) 0x81, 0x00, 0x3B, 0x00})
         .thenReturn(new byte[] {0x01}); // PPS failed response
@@ -210,7 +210,7 @@ class ParagonIDGen5xxContactReaderAdapterTest {
   void determineDirection_4byteApdu_direction1Ingoing() throws Exception {
     when(firmwareCommandSender.send(any(FirmwareCommand.class)))
         .thenReturn(new byte[] {0x00, 0x00});
-    // 4 bytes → direction 1, no exception
+    // 4 bytes -> direction 1, no exception
     assertThatCode(() -> reader.transmitApdu(new byte[] {0x00, (byte) 0xA4, 0x04, 0x00}))
         .doesNotThrowAnyException();
   }
@@ -219,7 +219,7 @@ class ParagonIDGen5xxContactReaderAdapterTest {
   void determineDirection_5byteApdu_direction2Outgoing() throws Exception {
     when(firmwareCommandSender.send(any(FirmwareCommand.class)))
         .thenReturn(new byte[] {0x00, 0x00});
-    // 5 bytes (header + Le) → direction 2
+    // 5 bytes (header + Le) -> direction 2
     assertThatCode(() -> reader.transmitApdu(new byte[] {0x00, (byte) 0xB0, 0x00, 0x00, 0x10}))
         .doesNotThrowAnyException();
   }
@@ -228,7 +228,7 @@ class ParagonIDGen5xxContactReaderAdapterTest {
   void determineDirection_lcPlus5Bytes_direction1Ingoing() throws Exception {
     when(firmwareCommandSender.send(any(FirmwareCommand.class)))
         .thenReturn(new byte[] {0x00, 0x00});
-    // 4-byte header + Lc=2 + 2 data = 7 bytes; Lc+5=7 → direction 1
+    // 4-byte header + Lc=2 + 2 data = 7 bytes; Lc+5=7 -> direction 1
     assertThatCode(
             () -> reader.transmitApdu(new byte[] {0x00, (byte) 0xD6, 0x00, 0x00, 0x02, 0x11, 0x22}))
         .doesNotThrowAnyException();
@@ -238,7 +238,7 @@ class ParagonIDGen5xxContactReaderAdapterTest {
   void determineDirection_lcPlus6Bytes_direction3InAndOutgoing() throws Exception {
     when(firmwareCommandSender.send(any(FirmwareCommand.class)))
         .thenReturn(new byte[] {0x00, 0x00});
-    // 4-byte header + Lc=2 + 2 data + Le=1 = 8 bytes; Lc+6=8 → direction 3
+    // 4-byte header + Lc=2 + 2 data + Le=1 = 8 bytes; Lc+6=8 -> direction 3
     assertThatCode(
             () ->
                 reader.transmitApdu(
@@ -248,7 +248,7 @@ class ParagonIDGen5xxContactReaderAdapterTest {
 
   @Test
   void determineDirection_inconsistentLc_throwsIllegalArgumentException() {
-    // Lc=5 but only 3 data bytes → total 8, Lc+5=10≠8, Lc+6=11≠8
+    // Lc=5 but only 3 data bytes -> total 8, Lc+5=10≠8, Lc+6=11≠8
     assertThatThrownBy(
             () ->
                 reader.transmitApdu(

@@ -106,15 +106,15 @@ class ParagonIDGen5xxPluginAdapter implements ParagonIDGen5xxPlugin, AutonomousO
       newReadersByName.put(((ReaderSpi) r).getName(), r);
     }
 
-    // Terminals present before but absent now → their SAM readers must be removed.
+    // Terminals present before but absent now -> their SAM readers must be removed.
     Set<String> removedTerminals = new HashSet<>(devices.keySet());
     removedTerminals.removeAll(newReadersByName.keySet());
 
-    // Terminals absent before but present now → their SAM readers must be added.
+    // Terminals absent before but present now -> their SAM readers must be added.
     Set<String> addedTerminalNames = new HashSet<>(newReadersByName.keySet());
     addedTerminalNames.removeAll(devices.keySet());
 
-    // Terminals present both before and now → nothing to do, their SAM readers are preserved.
+    // Terminals present both before and now -> nothing to do, their SAM readers are preserved.
 
     // Remove SAM readers for disconnected devices.
     if (!removedTerminals.isEmpty()) {

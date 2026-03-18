@@ -99,9 +99,9 @@ public class Main_HotPlug_ParagonIDGen5xx {
           // Collect the current snapshot of PC/SC readers (already updated by
           // the PC/SC plugin before this callback is invoked) and refresh the
           // Paragon ID plugin. The refresh performs a differential update:
-          //   - removed readers → their 4 SAM readers are unregistered
-          //   - new readers     → their 4 SAM readers are registered
-          //   - unchanged       → their SAM readers are preserved
+          //   - removed readers -> their 4 SAM readers are unregistered
+          //   - new readers     -> their 4 SAM readers are registered
+          //   - unchanged       -> their SAM readers are preserved
           paragonIdPluginExt.refresh(collectPcscReaders(pcscPlugin));
 
           logDeviceState(paragonIdPluginExt);

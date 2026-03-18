@@ -59,7 +59,7 @@ Once done, SCardControl should be enabled and the plugin should be operational u
 **Paragon ID Gen5XXX series** readers use the MS WUDFUsbccidDriver. Direct control of the smart card reader
 (SCardControl) must be enabled per reader via the Windows Registry.
 
-1. Open Registry Editor (`Win + R` → `regedit`).
+1. Open Registry Editor (`Win + R` -> `regedit`).
 
 2. Navigate to:
 

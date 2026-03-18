@@ -34,7 +34,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
  * Tests for {@link ParagonIDGen5xxDeviceAdapter}.
  *
  * <p>The {@link FirmwareCommandSender} is not mocked here: tests go through the full chain (adapter
- * → FirmwareCommandSender → transmitControlCommand → PcscReader).
+ * -> FirmwareCommandSender -> transmitControlCommand -> PcscReader).
  *
  * <p>Reminder of the FirmwareCommandSender.send() contract: the raw response from
  * pcscReader.transmitControlCommand() must have at least 2 bytes; the first byte is stripped and
@@ -133,7 +133,7 @@ class ParagonIDGen5xxDeviceAdapterTest {
 
   @Test
   void readCcidSerialNumber_responseTooShort_throwsIOException() throws Exception {
-    // FirmwareCommandSender strips byte[0] → firmwareResponse = [0x00] (length 1 < 2)
+    // FirmwareCommandSender strips byte[0] -> firmwareResponse = [0x00] (length 1 < 2)
     // transmitControlCommand returning [0x00, 0x00] means stripped is [0x00], len 1.
     when(pcscReader.transmitControlCommand(anyInt(), any())).thenReturn(new byte[] {0x00, 0x00});
 
@@ -146,7 +146,7 @@ class ParagonIDGen5xxDeviceAdapterTest {
 
   @Test
   void writeCcidSerialNumber_success_noException() throws Exception {
-    // FirmwareCommandSender strips byte[0] → firmwareResponse = [0x01] (status = success)
+    // FirmwareCommandSender strips byte[0] -> firmwareResponse = [0x01] (status = success)
     when(pcscReader.transmitControlCommand(anyInt(), any())).thenReturn(new byte[] {0x00, 0x01});
 
     adapter.writeCcidSerialNumber(new byte[] {1, 2, 3, 4, 5, 6, 7, 8});
@@ -154,7 +154,7 @@ class ParagonIDGen5xxDeviceAdapterTest {
 
   @Test
   void writeCcidSerialNumber_badStatus_throwsIOException() throws Exception {
-    // firmwareResponse[0] = 0x00 ≠ 1 → failure
+    // firmwareResponse[0] = 0x00 ≠ 1 -> failure
     when(pcscReader.transmitControlCommand(anyInt(), any())).thenReturn(new byte[] {0x00, 0x00});
 
     assertThatThrownBy(() -> adapter.writeCcidSerialNumber(new byte[] {1, 2, 3, 4, 5, 6, 7, 8}))
