@@ -20,13 +20,13 @@ dependencies {
   compileOnly("org.eclipse.keyple:keyple-plugin-pcsc-java-lib:2.6.2")
   compileOnly("org.slf4j:slf4j-api:1.7.36")
 
+  testRuntimeOnly("org.slf4j:slf4j-simple:1.7.32")
   testImplementation("org.eclipse.keyple:keyple-plugin-pcsc-java-lib:2.6.2")
   testImplementation("org.junit.jupiter:junit-jupiter:5.10.2")
+  testRuntimeOnly("org.junit.platform:junit-platform-launcher")
   testImplementation("org.mockito:mockito-core:5.11.0")
   testImplementation("org.mockito:mockito-junit-jupiter:5.11.0")
   testImplementation("org.assertj:assertj-core:3.27.7")
-  testRuntimeOnly("org.junit.platform:junit-platform-launcher")
-  testRuntimeOnly("org.slf4j:slf4j-simple:1.7.32")
 }
 
 tasks {

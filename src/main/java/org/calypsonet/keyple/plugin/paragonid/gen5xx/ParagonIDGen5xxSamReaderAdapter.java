@@ -22,9 +22,9 @@ import org.eclipse.keyple.core.util.HexUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-class ParagonIDGen5xxContactReaderAdapter implements ParagonIDGen5xxContactReader, ReaderSpi {
+class ParagonIDGen5xxSamReaderAdapter implements ParagonIDGen5xxSamReader, ReaderSpi {
   private static final Logger logger =
-      LoggerFactory.getLogger(ParagonIDGen5xxContactReaderAdapter.class);
+      LoggerFactory.getLogger(ParagonIDGen5xxSamReaderAdapter.class);
   private static final byte T0 = 1;
   private static final byte T1 = 2;
   private static final byte DEFAULT_FIDI_FOR_PPS = (byte) 0x96;
@@ -39,15 +39,15 @@ class ParagonIDGen5xxContactReaderAdapter implements ParagonIDGen5xxContactReade
   private byte fiDi = DEFAULT_FIDI_FOR_PPS;
 
   /**
-   * Constructs a new {@code ParagonIDGen5xxContactReaderAdapter} instance associated with the
-   * specified slot number and card terminal.
+   * Constructs a new {@code ParagonIDGen5xxSamReaderAdapter} instance associated with the specified
+   * slot number and card terminal.
    *
    * @param slotNumber The slot number of the card reader (1, 2, 3, or 4).
    * @param rootReaderName The root reader name.
    * @param firmwareCommandSender The firmware command sender associated with this contact reader.
    * @since 1.0.0
    */
-  ParagonIDGen5xxContactReaderAdapter(
+  ParagonIDGen5xxSamReaderAdapter(
       byte slotNumber, String rootReaderName, FirmwareCommandSender firmwareCommandSender) {
     this.slotNumber = slotNumber;
     this.firmwareCommandSender = firmwareCommandSender;

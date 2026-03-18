@@ -28,15 +28,17 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 class ParagonIDGen5xxPluginAdapter implements ParagonIDGen5xxPlugin, AutonomousObservablePluginSpi {
+
   private static final Logger logger = LoggerFactory.getLogger(ParagonIDGen5xxPluginAdapter.class);
   private static final String PARAGON_ID_GEN_5_XX_READER_IDENTIFIER = "GEN5XX";
 
   private final Collection<PcscReader> initialPcscReaders;
+
   /** SAM readers grouped by terminal name: one entry per Gen5xx device, with 4 SAM readers each. */
-  private final Map<String, Set<ReaderSpi>> readerSpisByTerminal = new HashMap<>();
+  private final Map<String, Set<ReaderSpi>> samReaderSpis = new HashMap<>();
 
   private final Map<String, ParagonIDGen5xxDeviceAdapter> devices = new HashMap<>();
-  private AutonomousObservablePluginApi callback;
+  private AutonomousObservablePluginApi autonomousObservablePluginApi;
 
   ParagonIDGen5xxPluginAdapter(Collection<PcscReader> pcscReaders) {
     this.initialPcscReaders = pcscReaders;
@@ -71,7 +73,7 @@ class ParagonIDGen5xxPluginAdapter implements ParagonIDGen5xxPlugin, AutonomousO
    */
   @Override
   public void setCallback(AutonomousObservablePluginApi callback) {
-    this.callback = callback;
+    this.autonomousObservablePluginApi = callback;
   }
 
   /**
@@ -120,7 +122,7 @@ class ParagonIDGen5xxPluginAdapter implements ParagonIDGen5xxPlugin, AutonomousO
     if (!removedTerminals.isEmpty()) {
       Set<String> samNamesToRemove = new HashSet<>();
       for (String terminal : removedTerminals) {
-        Set<ReaderSpi> spis = readerSpisByTerminal.remove(terminal);
+        Set<ReaderSpi> spis = samReaderSpis.remove(terminal);
         if (spis != null) {
           for (ReaderSpi spi : spis) {
             samNamesToRemove.add(spi.getName());
@@ -130,7 +132,7 @@ class ParagonIDGen5xxPluginAdapter implements ParagonIDGen5xxPlugin, AutonomousO
       }
       if (!samNamesToRemove.isEmpty()) {
         logger.info("Removing SAM readers for disconnected devices: {}", samNamesToRemove);
-        callback.onReaderDisconnected(samNamesToRemove);
+        autonomousObservablePluginApi.onReaderDisconnected(samNamesToRemove);
       }
     }
 
@@ -145,7 +147,7 @@ class ParagonIDGen5xxPluginAdapter implements ParagonIDGen5xxPlugin, AutonomousO
       }
       if (!newSamReaders.isEmpty()) {
         logger.info("Adding SAM readers for newly connected devices.");
-        callback.onReaderConnected(newSamReaders);
+        autonomousObservablePluginApi.onReaderConnected(newSamReaders);
       }
     }
   }
@@ -180,10 +182,10 @@ class ParagonIDGen5xxPluginAdapter implements ParagonIDGen5xxPlugin, AutonomousO
     Set<ReaderSpi> spis = new HashSet<>();
     for (byte i = 1; i <= 4; i++) {
       spis.add(
-          new ParagonIDGen5xxContactReaderAdapter(
+          new ParagonIDGen5xxSamReaderAdapter(
               i, deviceAdapter.getName(), deviceAdapter.getFirmwareCommandSender()));
     }
-    readerSpisByTerminal.put(deviceAdapter.getName(), spis);
+    samReaderSpis.put(deviceAdapter.getName(), spis);
     return spis;
   }
 

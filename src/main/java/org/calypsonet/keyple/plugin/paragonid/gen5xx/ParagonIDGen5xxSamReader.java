@@ -15,11 +15,11 @@ package org.calypsonet.keyple.plugin.paragonid.gen5xx;
 import org.eclipse.keyple.core.common.KeypleReaderExtension;
 
 /**
- * Paragon ID GEN5XX contact reader specific {@link KeypleReaderExtension}.
+ * Paragon ID GEN5XX SAM reader specific {@link KeypleReaderExtension}.
  *
  * @since 1.0.0
  */
-public interface ParagonIDGen5xxContactReader extends KeypleReaderExtension {
+public interface ParagonIDGen5xxSamReader extends KeypleReaderExtension {
 
   /**
    * Enables the Innovatron High Speed protocol.

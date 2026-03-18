@@ -29,17 +29,17 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
-class ParagonIDGen5xxContactReaderAdapterTest {
+class ParagonIDGen5xxSamReaderAdapterTest {
 
   private static final String ROOT_NAME = "ASK-RFID GEN5XX CCID 0";
 
   @Mock private FirmwareCommandSender firmwareCommandSender;
 
-  private ParagonIDGen5xxContactReaderAdapter reader;
+  private ParagonIDGen5xxSamReaderAdapter reader;
 
   @BeforeEach
   void setUp() {
-    reader = new ParagonIDGen5xxContactReaderAdapter((byte) 1, ROOT_NAME, firmwareCommandSender);
+    reader = new ParagonIDGen5xxSamReaderAdapter((byte) 1, ROOT_NAME, firmwareCommandSender);
   }
 
   // ── getName ──────────────────────────────────────────────────────────────
@@ -51,8 +51,8 @@ class ParagonIDGen5xxContactReaderAdapterTest {
 
   @Test
   void getName_slot4_appendsSamSlot3() {
-    ParagonIDGen5xxContactReaderAdapter reader4 =
-        new ParagonIDGen5xxContactReaderAdapter((byte) 4, ROOT_NAME, firmwareCommandSender);
+    ParagonIDGen5xxSamReaderAdapter reader4 =
+        new ParagonIDGen5xxSamReaderAdapter((byte) 4, ROOT_NAME, firmwareCommandSender);
     assertThat(reader4.getName()).isEqualTo("ASK-RFID GEN5XX CCID 0 SAM SLOT 3");
   }
 

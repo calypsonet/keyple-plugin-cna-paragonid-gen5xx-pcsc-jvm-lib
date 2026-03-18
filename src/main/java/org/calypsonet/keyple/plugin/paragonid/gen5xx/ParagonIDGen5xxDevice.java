@@ -105,8 +105,8 @@ public interface ParagonIDGen5xxDevice extends KeyplePluginExtension {
    * @return The ECP properties read from the device.
    * @throws IllegalArgumentException if the argument is null.
    * @throws IOException if there is an error reading the ECP properties.
-   * @since 2.0.0
    * @see EcpProperties
+   * @since 2.0.0
    */
   EcpProperties readEcpProperties(StorageType storageType) throws IOException;
 
@@ -117,8 +117,8 @@ public interface ParagonIDGen5xxDevice extends KeyplePluginExtension {
    * @param ecpProperties The EcpProperties object to write.
    * @throws IllegalArgumentException if an argument is null.
    * @throws IOException if there is an error writing the ECP properties.
-   * @since 2.0.0
    * @see EcpProperties
+   * @since 2.0.0
    */
   void writeEcpProperties(StorageType storageType, EcpProperties ecpProperties) throws IOException;
 }

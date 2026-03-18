@@ -23,7 +23,6 @@ import static org.mockito.Mockito.withSettings;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -141,8 +140,7 @@ class ParagonIDGen5xxPluginAdapterTest {
     verify(callback).onReaderDisconnected(disconnectCaptor.capture());
     Set<String> removedNames = disconnectCaptor.getValue();
     assertThat(removedNames).hasSize(4);
-    assertThat(removedNames)
-        .allMatch(name -> name.startsWith("ASK-RFID GEN5XX CCID 1 SAM SLOT"));
+    assertThat(removedNames).allMatch(name -> name.startsWith("ASK-RFID GEN5XX CCID 1 SAM SLOT"));
 
     // R1's device is still known to the plugin.
     assertThat(adapter.getDevices()).hasSize(1).containsKey("ASK-RFID GEN5XX CCID 0");
@@ -165,9 +163,7 @@ class ParagonIDGen5xxPluginAdapterTest {
     // Second call is the reconnect — 4 SAM readers for R2.
     assertThat(allConnected.get(1)).hasSize(4);
     assertThat(allConnected.get(1))
-        .allMatch(
-            spi ->
-                ((ReaderSpi) spi).getName().startsWith("ASK-RFID GEN5XX CCID 1 SAM SLOT"));
+        .allMatch(spi -> ((ReaderSpi) spi).getName().startsWith("ASK-RFID GEN5XX CCID 1 SAM SLOT"));
 
     assertThat(adapter.getDevices()).hasSize(2);
   }
@@ -238,8 +234,7 @@ class ParagonIDGen5xxPluginAdapterTest {
 
   @SuppressWarnings("unchecked")
   private Set<ReaderSpi> getAllReaderSpis() throws Exception {
-    Field field =
-        ParagonIDGen5xxPluginAdapter.class.getDeclaredField("readerSpisByTerminal");
+    Field field = ParagonIDGen5xxPluginAdapter.class.getDeclaredField("samReaderSpis");
     field.setAccessible(true);
     Map<String, Set<ReaderSpi>> map = (Map<String, Set<ReaderSpi>>) field.get(adapter);
     Set<ReaderSpi> all = new java.util.HashSet<>();

@@ -25,14 +25,14 @@ import org.eclipse.keyple.plugin.pcsc.PcscReader;
 public interface ParagonIDGen5xxPlugin extends KeyplePluginExtension {
 
   /**
-   * Returns all discovered GEN5XX devices, keyed by terminal name.
+   * Returns all discovered GEN5XX devices, keyed by device name.
    *
-   * <p>The terminal name matches the contactless reader name exposed by the standard Keyple PC/SC
+   * <p>The device name matches the contactless reader name exposed by the standard Keyple PC/SC
    * plugin for the same physical device, allowing the application to correlate contactless readers,
    * SAM slots and device configuration.
    *
    * @return A not null, possibly empty map of {@link ParagonIDGen5xxDevice} instances keyed by
-   *     terminal name.
+   *     device name.
    * @since 2.0.0
    */
   Map<String, ParagonIDGen5xxDevice> getDevices();

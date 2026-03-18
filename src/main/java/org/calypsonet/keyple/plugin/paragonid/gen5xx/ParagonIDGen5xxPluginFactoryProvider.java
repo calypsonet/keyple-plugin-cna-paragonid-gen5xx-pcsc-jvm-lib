@@ -13,6 +13,7 @@
 package org.calypsonet.keyple.plugin.paragonid.gen5xx;
 
 import java.util.Collection;
+import org.eclipse.keyple.core.util.Assert;
 import org.eclipse.keyple.plugin.pcsc.PcscReader;
 
 /**
@@ -34,6 +35,7 @@ public final class ParagonIDGen5xxPluginFactoryProvider {
    * @since 1.0.0
    */
   public static ParagonIDGen5xxPluginFactory provideFactory(Collection<PcscReader> pcscReaders) {
+    Assert.getInstance().notNull(pcscReaders, "pcscReaders must not be null");
     return new ParagonIDGen5xxPluginFactoryAdapter(pcscReaders);
   }
 }

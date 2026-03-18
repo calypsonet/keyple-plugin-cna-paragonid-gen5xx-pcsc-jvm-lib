@@ -27,5 +27,5 @@ public class ParagonIDGen5xxConstants {
    *
    * @since 1.0.0
    */
-  public static final String PLUGIN_NAME = "PARAGON_ID_GEN5XX";
+  public static final String PLUGIN_NAME = "ParagonIDGen5xxPlugin";
 }
