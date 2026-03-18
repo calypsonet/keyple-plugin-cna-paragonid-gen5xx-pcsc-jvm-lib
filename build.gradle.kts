@@ -14,19 +14,17 @@ plugins {
 ///////////////////////////////////////////////////////////////////////////////
 
 dependencies {
-  implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.jar"))))
   implementation("org.eclipse.keyple:keyple-common-java-api:2.0.2")
   implementation("org.eclipse.keyple:keyple-plugin-java-api:2.3.2")
   implementation("org.eclipse.keyple:keyple-util-java-lib:2.4.1")
   compileOnly("org.eclipse.keyple:keyple-plugin-pcsc-java-lib:2.6.2")
-  implementation("net.java.dev.jna:jna:5.15.0")
   compileOnly("org.slf4j:slf4j-api:1.7.36")
 
   testImplementation("org.eclipse.keyple:keyple-plugin-pcsc-java-lib:2.6.2")
   testImplementation("org.junit.jupiter:junit-jupiter:5.10.2")
   testImplementation("org.mockito:mockito-core:5.11.0")
   testImplementation("org.mockito:mockito-junit-jupiter:5.11.0")
-  testImplementation("org.assertj:assertj-core:3.25.3")
+  testImplementation("org.assertj:assertj-core:3.27.7")
   testRuntimeOnly("org.junit.platform:junit-platform-launcher")
   testRuntimeOnly("org.slf4j:slf4j-simple:1.7.32")
 }

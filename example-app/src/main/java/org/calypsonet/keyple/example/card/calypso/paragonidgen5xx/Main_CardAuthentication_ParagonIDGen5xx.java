@@ -72,34 +72,93 @@ public class Main_CardAuthentication_ParagonIDGen5xx {
   private static final byte SFI_ENVIRONMENT_AND_HOLDER = (byte) 0x07;
   private static final int RECORD_SIZE = 29;
 
-  private static Plugin pcscPlugin;
-  private static Plugin paragonIdPlugin;
-  private static CardReader cardReader;
-  private static CardReader samReader;
-  private static ReaderApiFactory readerApiFactory;
-  private static CalypsoCardApiFactory calypsoCardApiFactory;
-  private static SymmetricCryptoSecuritySetting symmetricCryptoSecuritySetting;
-
   public static void main(String[] args) {
     logger.info(
         "= Calypso card authentication with a single Paragon ID Gen5xx reader ================");
 
-    initKeypleService();
-    initCalypsoCardExtensionService();
-    initReaders();
-    initSecuritySetting();
+    // -------------------------------------------------------------------------
+    // Step 1 – Register plugins
+    // -------------------------------------------------------------------------
+
+    SmartCardService smartCardService = SmartCardServiceProvider.getService();
+    ReaderApiFactory readerApiFactory = smartCardService.getReaderApiFactory();
+
+    // The standard PC/SC plugin provides the contactless readers.
+    Plugin pcscPlugin = smartCardService.registerPlugin(PcscPluginFactoryBuilder.builder().build());
+
+    // Collect all PC/SC readers so the Paragon ID plugin can associate its SAM
+    // readers with their host terminal.
+    List<PcscReader> pcscReaders = new ArrayList<>();
+    for (String name : pcscPlugin.getReaderNames()) {
+      pcscReaders.add(pcscPlugin.getReaderExtension(PcscReader.class, name));
+    }
+
+    // The Paragon ID plugin provides the SAM readers and device configuration.
+    Plugin paragonIdPlugin =
+        smartCardService.registerPlugin(
+            ParagonIDGen5xxPluginFactoryProvider.provideFactory(pcscReaders));
+
+    // -------------------------------------------------------------------------
+    // Step 2 – Initialize the Calypso card extension
+    // -------------------------------------------------------------------------
+
+    CalypsoExtensionService calypsoExtensionService = CalypsoExtensionService.getInstance();
+    smartCardService.checkCardExtension(calypsoExtensionService);
+    CalypsoCardApiFactory calypsoCardApiFactory =
+        calypsoExtensionService.getCalypsoCardApiFactory();
+
+    // -------------------------------------------------------------------------
+    // Step 3 – Get the first available Gen5xx device and its readers
+    // -------------------------------------------------------------------------
+
+    Map<String, ParagonIDGen5xxDevice> devices =
+        paragonIdPlugin.getExtension(ParagonIDGen5xxPlugin.class).getDevices();
+    if (devices.isEmpty()) {
+      throw new IllegalStateException("No Paragon ID Gen5xx device found.");
+    }
+
+    // The terminal name is the key that links the contactless reader (PC/SC plugin)
+    // to the SAM readers and device configuration (Paragon ID plugin).
+    String terminalName = devices.keySet().iterator().next();
+    logger.info("Using device: {}", terminalName);
+
+    // Configure the contactless reader from the standard PC/SC plugin.
+    CardReader cardReader = pcscPlugin.findReader(terminalName);
+    pcscPlugin
+        .getReaderExtension(PcscReader.class, cardReader.getName())
+        .setContactless(true)
+        .setIsoProtocol(PcscReader.IsoProtocol.T1)
+        .setSharingMode(PcscReader.SharingMode.SHARED);
+    ((ConfigurableCardReader) cardReader)
+        .activateProtocol(PcscCardCommunicationProtocol.ISO_14443_4.name(), ISO_CARD_PROTOCOL);
+
+    // The SAM reader is provided by the Paragon ID plugin.
+    CardReader samReader = paragonIdPlugin.getReader(terminalName + " SAM SLOT " + SAM_SLOT);
+
+    // -------------------------------------------------------------------------
+    // Step 4 – Select the SAM and prepare the symmetric crypto security setting
+    // -------------------------------------------------------------------------
+
+    LegacySam sam = selectSam(readerApiFactory, samReader);
+    SymmetricCryptoSecuritySetting securitySetting =
+        calypsoCardApiFactory.createSymmetricCryptoSecuritySetting(
+            LegacySamExtensionService.getInstance()
+                .getLegacySamApiFactory()
+                .createSymmetricCryptoCardTransactionManagerFactory(samReader, sam));
+
+    // -------------------------------------------------------------------------
+    // Step 5 – Select the Calypso card and run the secure session
+    // -------------------------------------------------------------------------
 
     if (!cardReader.isCardPresent()) {
       throw new IllegalStateException("No card is present in the contactless reader.");
     }
 
-    // Select the Calypso card by its AID.
-    CalypsoCard calypsoCard = selectCard(cardReader, AID);
+    CalypsoCard calypsoCard = selectCard(readerApiFactory, calypsoCardApiFactory, cardReader, AID);
 
-    // Perform the secure session: open → read environment file → close.
+    // Open a secure session, read the environment file, then close.
     calypsoCardApiFactory
-        .createSecureRegularModeTransactionManager(
-            cardReader, calypsoCard, symmetricCryptoSecuritySetting)
+        .createSecureRegularModeTransactionManager(cardReader, calypsoCard, securitySetting)
         .prepareOpenSecureSession(WriteAccessLevel.DEBIT)
         .prepareReadRecords(SFI_ENVIRONMENT_AND_HOLDER, 1, 1, RECORD_SIZE)
         .prepareCloseSecureSession()
@@ -109,106 +168,47 @@ public class Main_CardAuthentication_ParagonIDGen5xx {
         "Secure session completed. SN: {}",
         HexUtil.toHex(calypsoCard.getApplicationSerialNumber()));
     logger.info(
-        "File {:02X} record 1: {}",
+        "File {} record 1: {}",
         SFI_ENVIRONMENT_AND_HOLDER,
         calypsoCard.getFileBySfi(SFI_ENVIRONMENT_AND_HOLDER));
   }
 
-  private static void initKeypleService() {
-    SmartCardService smartCardService = SmartCardServiceProvider.getService();
-    readerApiFactory = smartCardService.getReaderApiFactory();
-    pcscPlugin = smartCardService.registerPlugin(PcscPluginFactoryBuilder.builder().build());
-
-    List<PcscReader> pcscReaders = new ArrayList<>();
-    for (String readerName : pcscPlugin.getReaderNames()) {
-      pcscReaders.add(pcscPlugin.getReaderExtension(PcscReader.class, readerName));
-    }
-    paragonIdPlugin =
-        smartCardService.registerPlugin(
-            ParagonIDGen5xxPluginFactoryProvider.provideFactory(pcscReaders));
-  }
-
-  private static void initCalypsoCardExtensionService() {
-    CalypsoExtensionService calypsoExtensionService = CalypsoExtensionService.getInstance();
-    SmartCardServiceProvider.getService().checkCardExtension(calypsoExtensionService);
-    calypsoCardApiFactory = calypsoExtensionService.getCalypsoCardApiFactory();
-  }
-
-  private static void initReaders() {
-    ParagonIDGen5xxPlugin paragonIdPluginExt =
-        paragonIdPlugin.getExtension(ParagonIDGen5xxPlugin.class);
-    Map<String, ParagonIDGen5xxDevice> devices = paragonIdPluginExt.getDevices();
-
-    if (devices.isEmpty()) throw new IllegalStateException("No Paragon ID Gen5xx device found.");
-
-    String terminalName = devices.keySet().iterator().next();
-    cardReader =
-        getReader(
-            pcscPlugin,
-            terminalName,
-            true,
-            PcscReader.IsoProtocol.T1,
-            PcscReader.SharingMode.SHARED,
-            PcscCardCommunicationProtocol.ISO_14443_4.name(),
-            ISO_CARD_PROTOCOL);
-
-    String samReaderName = terminalName + " SAM SLOT " + SAM_SLOT;
-    samReader = paragonIdPlugin.getReader(samReaderName);
-  }
-
-  private static CardReader getReader(
-      Plugin plugin,
-      String terminalName,
-      boolean isContactless,
-      PcscReader.IsoProtocol isoProtocol,
-      PcscReader.SharingMode sharingMode,
-      String physicalProtocolName,
-      String logicalProtocolName) {
-    CardReader reader = plugin.findReader(terminalName);
-    plugin
-        .getReaderExtension(PcscReader.class, reader.getName())
-        .setContactless(isContactless)
-        .setIsoProtocol(isoProtocol)
-        .setSharingMode(sharingMode);
-    ((ConfigurableCardReader) reader).activateProtocol(physicalProtocolName, logicalProtocolName);
-    return reader;
-  }
-
-  private static void initSecuritySetting() {
-    LegacySam sam = selectSam(samReader);
-    symmetricCryptoSecuritySetting =
-        calypsoCardApiFactory.createSymmetricCryptoSecuritySetting(
-            LegacySamExtensionService.getInstance()
-                .getLegacySamApiFactory()
-                .createSymmetricCryptoCardTransactionManagerFactory(samReader, sam));
-  }
-
-  private static LegacySam selectSam(CardReader reader) {
-    CardSelectionManager samSelectionManager = readerApiFactory.createCardSelectionManager();
+  /** Selects a SAM C1 on the given reader and returns the matched {@link LegacySam}. */
+  private static LegacySam selectSam(ReaderApiFactory readerApiFactory, CardReader samReader) {
+    CardSelectionManager selectionManager = readerApiFactory.createCardSelectionManager();
     IsoCardSelector samSelector =
         readerApiFactory
             .createIsoCardSelector()
             .filterByPowerOnData(
                 LegacySamUtil.buildPowerOnDataFilter(LegacySam.ProductType.SAM_C1, null));
-    samSelectionManager.prepareSelection(
+    selectionManager.prepareSelection(
         samSelector,
         LegacySamExtensionService.getInstance()
             .getLegacySamApiFactory()
             .createLegacySamSelectionExtension());
-    CardSelectionResult result = samSelectionManager.processCardSelectionScenario(reader);
-    if (result.getActiveSmartCard() == null)
+    CardSelectionResult result = selectionManager.processCardSelectionScenario(samReader);
+    if (result.getActiveSmartCard() == null) {
       throw new IllegalStateException("SAM selection failed.");
+    }
     return (LegacySam) result.getActiveSmartCard();
   }
 
-  private static CalypsoCard selectCard(CardReader reader, String aid) {
-    CardSelectionManager cardSelectionManager = readerApiFactory.createCardSelectionManager();
+  /**
+   * Selects a Calypso card by AID on the given reader and returns the matched {@link CalypsoCard}.
+   */
+  private static CalypsoCard selectCard(
+      ReaderApiFactory readerApiFactory,
+      CalypsoCardApiFactory calypsoCardApiFactory,
+      CardReader cardReader,
+      String aid) {
+    CardSelectionManager selectionManager = readerApiFactory.createCardSelectionManager();
     IsoCardSelector cardSelector = readerApiFactory.createIsoCardSelector().filterByDfName(aid);
-    cardSelectionManager.prepareSelection(
+    selectionManager.prepareSelection(
         cardSelector, calypsoCardApiFactory.createCalypsoCardSelectionExtension());
-    CardSelectionResult result = cardSelectionManager.processCardSelectionScenario(reader);
-    if (result.getActiveSmartCard() == null)
+    CardSelectionResult result = selectionManager.processCardSelectionScenario(cardReader);
+    if (result.getActiveSmartCard() == null) {
       throw new IllegalStateException("Card selection failed.");
+    }
     return (CalypsoCard) result.getActiveSmartCard();
   }
 }

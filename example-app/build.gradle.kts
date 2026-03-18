@@ -83,3 +83,13 @@ tasks.register<JavaExec>("runRawTest") {
   mainClass.set(
       "org.calypsonet.keyple.example.card.calypso.paragonidgen5xx.Main_RawSamApdu_ParagonIDGen5xx")
 }
+
+tasks.register<JavaExec>("runHotPlug") {
+  group = "application"
+  description =
+      "Observe PC/SC reader connections/disconnections and refresh the Paragon ID plugin accordingly"
+  classpath = sourceSets["main"].runtimeClasspath
+  mainClass.set(
+      "org.calypsonet.keyple.example.card.calypso.paragonidgen5xx.Main_HotPlug_ParagonIDGen5xx")
+  standardInput = System.`in`
+}

@@ -19,22 +19,27 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import org.eclipse.keyple.core.plugin.AutonomousObservablePluginApi;
 import org.eclipse.keyple.core.plugin.PluginIOException;
-import org.eclipse.keyple.core.plugin.spi.PluginSpi;
+import org.eclipse.keyple.core.plugin.spi.AutonomousObservablePluginSpi;
 import org.eclipse.keyple.core.plugin.spi.reader.ReaderSpi;
 import org.eclipse.keyple.plugin.pcsc.PcscReader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-class ParagonIDGen5xxPluginAdapter implements ParagonIDGen5xxPlugin, PluginSpi {
+class ParagonIDGen5xxPluginAdapter implements ParagonIDGen5xxPlugin, AutonomousObservablePluginSpi {
   private static final Logger logger = LoggerFactory.getLogger(ParagonIDGen5xxPluginAdapter.class);
   private static final String PARAGON_ID_GEN_5_XX_READER_IDENTIFIER = "GEN5XX";
-  private final Collection<PcscReader> pcscReaders;
-  private final Set<ReaderSpi> readerSpis = new HashSet<>();
+
+  private final Collection<PcscReader> initialPcscReaders;
+  /** SAM readers grouped by terminal name: one entry per Gen5xx device, with 4 SAM readers each. */
+  private final Map<String, Set<ReaderSpi>> readerSpisByTerminal = new HashMap<>();
+
   private final Map<String, ParagonIDGen5xxDeviceAdapter> devices = new HashMap<>();
+  private AutonomousObservablePluginApi callback;
 
   ParagonIDGen5xxPluginAdapter(Collection<PcscReader> pcscReaders) {
-    this.pcscReaders = pcscReaders;
+    this.initialPcscReaders = pcscReaders;
   }
 
   /**
@@ -50,41 +55,136 @@ class ParagonIDGen5xxPluginAdapter implements ParagonIDGen5xxPlugin, PluginSpi {
   /**
    * {@inheritDoc}
    *
+   * @since 2.0.0
+   * @deprecated Use {@link #setCallback(AutonomousObservablePluginApi)} instead.
+   */
+  @Deprecated
+  @Override
+  public void connect(AutonomousObservablePluginApi autonomousObservablePluginApi) {
+    setCallback(autonomousObservablePluginApi);
+  }
+
+  /**
+   * {@inheritDoc}
+   *
+   * @since 2.0.0
+   */
+  @Override
+  public void setCallback(AutonomousObservablePluginApi callback) {
+    this.callback = callback;
+  }
+
+  /**
+   * {@inheritDoc}
+   *
+   * <p>Called once by Keyple during plugin registration to discover the initial set of SAM readers.
+   *
    * @since 1.0.0
    */
   @Override
   public Set<ReaderSpi> searchAvailableReaders() throws PluginIOException {
-    for (PcscReader pcscReader : pcscReaders) {
-      processReader(pcscReader);
+    Set<ReaderSpi> allReaders = new HashSet<>();
+    for (PcscReader pcscReader : initialPcscReaders) {
+      Set<ReaderSpi> spis = processReader(pcscReader);
+      if (spis != null) {
+        allReaders.addAll(spis);
+      }
     }
-    return readerSpis;
+    return allReaders;
   }
 
-  private void processReader(PcscReader pcscReader) {
+  /**
+   * {@inheritDoc}
+   *
+   * @since 2.0.0
+   */
+  @Override
+  public void refresh(Collection<PcscReader> pcscReaders) {
+    // Index the new reader list by terminal name for O(1) lookup.
+    Map<String, PcscReader> newReadersByName = new HashMap<>();
+    for (PcscReader r : pcscReaders) {
+      newReadersByName.put(((ReaderSpi) r).getName(), r);
+    }
+
+    // Terminals present before but absent now → their SAM readers must be removed.
+    Set<String> removedTerminals = new HashSet<>(devices.keySet());
+    removedTerminals.removeAll(newReadersByName.keySet());
+
+    // Terminals absent before but present now → their SAM readers must be added.
+    Set<String> addedTerminalNames = new HashSet<>(newReadersByName.keySet());
+    addedTerminalNames.removeAll(devices.keySet());
+
+    // Terminals present both before and now → nothing to do, their SAM readers are preserved.
+
+    // Remove SAM readers for disconnected devices.
+    if (!removedTerminals.isEmpty()) {
+      Set<String> samNamesToRemove = new HashSet<>();
+      for (String terminal : removedTerminals) {
+        Set<ReaderSpi> spis = readerSpisByTerminal.remove(terminal);
+        if (spis != null) {
+          for (ReaderSpi spi : spis) {
+            samNamesToRemove.add(spi.getName());
+          }
+        }
+        devices.remove(terminal);
+      }
+      if (!samNamesToRemove.isEmpty()) {
+        logger.info("Removing SAM readers for disconnected devices: {}", samNamesToRemove);
+        callback.onReaderDisconnected(samNamesToRemove);
+      }
+    }
+
+    // Add SAM readers for newly connected devices.
+    if (!addedTerminalNames.isEmpty()) {
+      Set<ReaderSpi> newSamReaders = new HashSet<>();
+      for (String terminalName : addedTerminalNames) {
+        Set<ReaderSpi> spis = processReader(newReadersByName.get(terminalName));
+        if (spis != null) {
+          newSamReaders.addAll(spis);
+        }
+      }
+      if (!newSamReaders.isEmpty()) {
+        logger.info("Adding SAM readers for newly connected devices.");
+        callback.onReaderConnected(newSamReaders);
+      }
+    }
+  }
+
+  /**
+   * Processes a single PC/SC reader: validates it as a Gen5xx device and, if valid, creates and
+   * registers its 4 SAM readers.
+   *
+   * @param pcscReader The PC/SC reader to process.
+   * @return The set of 4 SAM {@link ReaderSpi} instances, or {@code null} if the reader is not a
+   *     compliant Gen5xx device.
+   */
+  private Set<ReaderSpi> processReader(PcscReader pcscReader) {
     String readerName = ((ReaderSpi) pcscReader).getName();
     ParagonIDGen5xxDeviceAdapter deviceAdapter = new ParagonIDGen5xxDeviceAdapter(pcscReader);
     String firmwareVersion;
     try {
       firmwareVersion = deviceAdapter.readFirmwareVersion();
     } catch (IOException e) {
-      // not a compliant reader
+      // Not a compliant reader — silently skip.
       if (logger.isDebugEnabled()) {
-        logger.debug("Reader '{}' is not a compliant reader: {}", readerName, e.getMessage(), e);
+        logger.debug("Reader '{}' is not a compliant reader: {}", readerName, e.getMessage());
       }
-      return;
+      return null;
     }
     if (!firmwareVersion.toUpperCase().contains(PARAGON_ID_GEN_5_XX_READER_IDENTIFIER)) {
-      // bad reader type
       logger.error("Bad reader version string: {}", firmwareVersion);
-      return;
+      return null;
     }
     logger.info("Firmware version: {}", firmwareVersion);
     devices.put(deviceAdapter.getName(), deviceAdapter);
+    Set<ReaderSpi> spis = new HashSet<>();
     for (byte i = 1; i <= 4; i++) {
-      readerSpis.add(
+      spis.add(
           new ParagonIDGen5xxContactReaderAdapter(
               i, deviceAdapter.getName(), deviceAdapter.getFirmwareCommandSender()));
     }
+    readerSpisByTerminal.put(deviceAdapter.getName(), spis);
+    return spis;
   }
 
   /**

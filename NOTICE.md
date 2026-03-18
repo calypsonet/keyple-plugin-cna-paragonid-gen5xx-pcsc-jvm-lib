@@ -1,4 +1,4 @@
-Keyple Plugin Paragon ID GEN5XX PC/SC Java Library
+Keyple Plugin Paragon ID GEN5XX PC/SC JVM Library
 Copyright (c) 2026 Calypso Networks Association https://www.calypsonet.org/
 Copyright (c) 2023 SNCF https://www.sncf.com/
 
