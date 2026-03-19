@@ -14,6 +14,7 @@ package org.calypsonet.keyple.plugin.paragonid.gen5xx;
 
 import org.eclipse.keyple.core.plugin.ReaderIOException;
 import org.eclipse.keyple.core.util.HexUtil;
+import org.eclipse.keyple.plugin.pcsc.PcscReader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -28,16 +29,16 @@ class FirmwareCommandSender {
 
   private static final Logger logger = LoggerFactory.getLogger(FirmwareCommandSender.class);
 
-  private final ParagonIDGen5xxDeviceAdapter device;
+  private final PcscReader pcscReader;
 
   /**
    * Constructs a new FirmwareCommandSender instance.
    *
-   * @param device The adapter for the ParagonIDGen5xxDevice that this sender will communicate with.
+   * @param pcscReader The PC/SC reader used to transmit control commands.
    * @since 1.0.0
    */
-  FirmwareCommandSender(ParagonIDGen5xxDeviceAdapter device) {
-    this.device = device;
+  FirmwareCommandSender(PcscReader pcscReader) {
+    this.pcscReader = pcscReader;
   }
 
   /**
@@ -67,7 +68,13 @@ class FirmwareCommandSender {
       commandBytes = paddedCommand;
     }
 
-    byte[] commandResponse = device.transmitControlCommand(commandBytes);
+    byte[] commandResponse;
+    try {
+      commandResponse =
+          pcscReader.transmitControlCommand(pcscReader.getIoctlCcidEscapeCommandId(), commandBytes);
+    } catch (IllegalStateException e) {
+      throw new ReaderIOException("An error occurred while transmitting control command", e);
+    }
     if (commandResponse != null && commandResponse.length > 1) {
       byte[] responseData = new byte[commandResponse.length - 1];
       System.arraycopy(commandResponse, 1, responseData, 0, responseData.length);

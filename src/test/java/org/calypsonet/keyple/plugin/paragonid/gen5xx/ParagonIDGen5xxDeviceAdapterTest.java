@@ -22,7 +22,6 @@ import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.withSettings;
 
 import java.io.IOException;
-import org.eclipse.keyple.core.plugin.ReaderIOException;
 import org.eclipse.keyple.core.plugin.spi.reader.ReaderSpi;
 import org.eclipse.keyple.plugin.pcsc.PcscReader;
 import org.junit.jupiter.api.BeforeEach;
@@ -68,27 +67,6 @@ class ParagonIDGen5xxDeviceAdapterTest {
   @Test
   void getName_returnsTerminalName() {
     assertThat(adapter.getName()).isEqualTo(TERMINAL_NAME);
-  }
-
-  // ── transmitControlCommand ────────────────────────────────────────────────
-
-  @Test
-  void transmitControlCommand_success_returnsResponse() throws Exception {
-    byte[] expected = {0x01, 0x02};
-    when(pcscReader.transmitControlCommand(anyInt(), any())).thenReturn(expected);
-
-    byte[] result = adapter.transmitControlCommand(new byte[] {0x00, 0x01, 0x01});
-
-    assertThat(result).isEqualTo(expected);
-  }
-
-  @Test
-  void transmitControlCommand_readerThrows_throwsReaderIOException() throws Exception {
-    when(pcscReader.transmitControlCommand(anyInt(), any()))
-        .thenThrow(new IllegalStateException("error"));
-
-    assertThatThrownBy(() -> adapter.transmitControlCommand(new byte[] {0x00, 0x01, 0x01}))
-        .isInstanceOf(ReaderIOException.class);
   }
 
   // ── readFirmwareVersion ───────────────────────────────────────────────────

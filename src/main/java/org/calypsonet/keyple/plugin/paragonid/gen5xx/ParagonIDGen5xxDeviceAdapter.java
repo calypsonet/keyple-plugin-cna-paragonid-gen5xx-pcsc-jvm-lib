@@ -47,7 +47,7 @@ class ParagonIDGen5xxDeviceAdapter implements ParagonIDGen5xxDevice {
   ParagonIDGen5xxDeviceAdapter(PcscReader pcscReader) {
     this.pcscReader = pcscReader;
     this.name = ((ReaderSpi) pcscReader).getName();
-    this.firmwareCommandSender = new FirmwareCommandSender(this);
+    this.firmwareCommandSender = new FirmwareCommandSender(pcscReader);
   }
 
   /**
@@ -68,26 +68,6 @@ class ParagonIDGen5xxDeviceAdapter implements ParagonIDGen5xxDevice {
    */
   FirmwareCommandSender getFirmwareCommandSender() {
     return firmwareCommandSender;
-  }
-
-  /**
-   * Transmits a control command to the reader via the injected PC/SC reader.
-   *
-   * <p>Delegates to {@link PcscReader#transmitControlCommand(int, byte[])} which internally uses
-   * the existing SHARED card connection when a contactless card is present, or opens a temporary
-   * DIRECT connection otherwise.
-   *
-   * @param command The command payload.
-   * @return The response from the reader.
-   * @throws ReaderIOException If the communication with the reader failed.
-   * @since 2.0.0
-   */
-  byte[] transmitControlCommand(byte[] command) throws ReaderIOException {
-    try {
-      return pcscReader.transmitControlCommand(pcscReader.getIoctlCcidEscapeCommandId(), command);
-    } catch (IllegalStateException e) {
-      throw new ReaderIOException("An error occurred while transmitting control command", e);
-    }
   }
 
   /**
