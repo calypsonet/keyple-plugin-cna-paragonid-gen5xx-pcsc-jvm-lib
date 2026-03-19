@@ -105,13 +105,16 @@ class ParagonIDGen5xxPluginAdapter implements ParagonIDGen5xxPlugin, AutonomousO
       deviceNameToPcscReaderMap.put(((ReaderSpi) r).getName(), r);
     }
 
+    Set<String> existingDeviceNames = deviceNameToDeviceMap.keySet();
+    Set<String> newDeviceNames = deviceNameToPcscReaderMap.keySet();
+
     // Devices present before but absent now -> their SAM readers must be removed.
-    Set<String> deviceNamesToBeRemoved = new HashSet<>(deviceNameToDeviceMap.keySet());
-    deviceNamesToBeRemoved.removeAll(deviceNameToPcscReaderMap.keySet());
+    Set<String> deviceNamesToBeRemoved = new HashSet<>(existingDeviceNames);
+    deviceNamesToBeRemoved.removeAll(newDeviceNames);
 
     // Devices absent before but present now -> their SAM readers must be added.
-    Set<String> deviceNamesToBeAdded = new HashSet<>(deviceNameToPcscReaderMap.keySet());
-    deviceNamesToBeAdded.removeAll(deviceNameToDeviceMap.keySet());
+    Set<String> deviceNamesToBeAdded = new HashSet<>(newDeviceNames);
+    deviceNamesToBeAdded.removeAll(existingDeviceNames);
 
     // Devices present both before and now -> nothing to do, their SAM readers are preserved.
 

@@ -71,7 +71,7 @@ class ParagonIDGen5xxPluginAdapterTest {
     invokeProcessPcscReader(r);
 
     assertThat(adapter.getDevices()).isEmpty();
-    assertThat(getAllReaderSpis()).isEmpty();
+    assertThat(getSamReaders()).isEmpty();
   }
 
   @Test
@@ -81,7 +81,7 @@ class ParagonIDGen5xxPluginAdapterTest {
     invokeProcessPcscReader(r);
 
     assertThat(adapter.getDevices()).hasSize(1).containsKey("ASK-RFID GEN5XX CCID 0");
-    assertThat(getAllReaderSpis()).hasSize(4);
+    assertThat(getSamReaders()).hasSize(4);
   }
 
   @Test
@@ -93,7 +93,7 @@ class ParagonIDGen5xxPluginAdapterTest {
     invokeProcessPcscReader(r2);
 
     assertThat(adapter.getDevices()).hasSize(2);
-    assertThat(getAllReaderSpis()).hasSize(8);
+    assertThat(getSamReaders()).hasSize(8);
   }
 
   // ── searchAvailableReaders ────────────────────────────────────────────────
@@ -144,7 +144,7 @@ class ParagonIDGen5xxPluginAdapterTest {
 
     // R1's device is still known to the plugin.
     assertThat(adapter.getDevices()).hasSize(1).containsKey("ASK-RFID GEN5XX CCID 0");
-    assertThat(getAllReaderSpis()).hasSize(4);
+    assertThat(getSamReaders()).hasSize(4);
   }
 
   @Test
@@ -233,7 +233,7 @@ class ParagonIDGen5xxPluginAdapterTest {
   }
 
   @SuppressWarnings("unchecked")
-  private Set<ReaderSpi> getAllReaderSpis() throws Exception {
+  private Set<ReaderSpi> getSamReaders() throws Exception {
     Field field = ParagonIDGen5xxPluginAdapter.class.getDeclaredField("deviceNameToSamReadersMap");
     field.setAccessible(true);
     Map<String, Set<ReaderSpi>> map = (Map<String, Set<ReaderSpi>>) field.get(adapter);
