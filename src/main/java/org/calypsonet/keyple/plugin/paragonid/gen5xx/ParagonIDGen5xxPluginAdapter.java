@@ -33,8 +33,8 @@ class ParagonIDGen5xxPluginAdapter implements ParagonIDGen5xxPlugin, AutonomousO
   private static final String PARAGON_ID_GEN_5_XX_READER_IDENTIFIER = "GEN5XX";
 
   private final Collection<PcscReader> initialPcscReaders;
-  private final Map<String, Set<ReaderSpi>> samReaders = new HashMap<>();
-  private final Map<String, ParagonIDGen5xxDevice> devices = new HashMap<>();
+  private final Map<String, Set<ReaderSpi>> deviceNameToSamReadersMap = new HashMap<>();
+  private final Map<String, ParagonIDGen5xxDevice> deviceNameToDeviceMap = new HashMap<>();
 
   private AutonomousObservablePluginApi autonomousObservablePluginApi;
 
@@ -86,7 +86,9 @@ class ParagonIDGen5xxPluginAdapter implements ParagonIDGen5xxPlugin, AutonomousO
     for (PcscReader pcscReader : initialPcscReaders) {
       processPcscReader(pcscReader);
     }
-    return samReaders.values().stream().flatMap(Set::stream).collect(Collectors.toSet());
+    return deviceNameToSamReadersMap.values().stream()
+        .flatMap(Set::stream)
+        .collect(Collectors.toSet());
   }
 
   /**
@@ -97,33 +99,33 @@ class ParagonIDGen5xxPluginAdapter implements ParagonIDGen5xxPlugin, AutonomousO
   @Override
   public void refresh(Collection<PcscReader> pcscReaders) {
 
-    // Index the new reader list by terminal name for O(1) lookup.
-    Map<String, PcscReader> pcscReadersByName = new HashMap<>();
+    // Index the new reader list by device name for O(1) lookup.
+    Map<String, PcscReader> deviceNameToPcscReaderMap = new HashMap<>();
     for (PcscReader r : pcscReaders) {
-      pcscReadersByName.put(((ReaderSpi) r).getName(), r);
+      deviceNameToPcscReaderMap.put(((ReaderSpi) r).getName(), r);
     }
 
     // Devices present before but absent now -> their SAM readers must be removed.
-    Set<String> devicesToBeRemoved = new HashSet<>(devices.keySet());
-    devicesToBeRemoved.removeAll(pcscReadersByName.keySet());
+    Set<String> deviceNamesToBeRemoved = new HashSet<>(deviceNameToDeviceMap.keySet());
+    deviceNamesToBeRemoved.removeAll(deviceNameToPcscReaderMap.keySet());
 
     // Devices absent before but present now -> their SAM readers must be added.
-    Set<String> devicesToBeAdded = new HashSet<>(pcscReadersByName.keySet());
-    devicesToBeAdded.removeAll(devices.keySet());
+    Set<String> deviceNamesToBeAdded = new HashSet<>(deviceNameToPcscReaderMap.keySet());
+    deviceNamesToBeAdded.removeAll(deviceNameToDeviceMap.keySet());
 
     // Devices present both before and now -> nothing to do, their SAM readers are preserved.
 
     // Remove SAM readers for disconnected devices.
-    if (!devicesToBeRemoved.isEmpty()) {
+    if (!deviceNamesToBeRemoved.isEmpty()) {
       Set<String> samReaderNamesToBeRemoved = new HashSet<>();
-      for (String deviceName : devicesToBeRemoved) {
-        Set<ReaderSpi> samReadersToBeRemoved = samReaders.remove(deviceName);
+      for (String deviceName : deviceNamesToBeRemoved) {
+        Set<ReaderSpi> samReadersToBeRemoved = deviceNameToSamReadersMap.remove(deviceName);
         if (samReadersToBeRemoved != null) {
           for (ReaderSpi samReader : samReadersToBeRemoved) {
             samReaderNamesToBeRemoved.add(samReader.getName());
           }
         }
-        devices.remove(deviceName);
+        deviceNameToDeviceMap.remove(deviceName);
       }
       if (!samReaderNamesToBeRemoved.isEmpty()) {
         logger.info(
@@ -134,10 +136,11 @@ class ParagonIDGen5xxPluginAdapter implements ParagonIDGen5xxPlugin, AutonomousO
     }
 
     // Add SAM readers for newly connected devices.
-    if (!devicesToBeAdded.isEmpty()) {
+    if (!deviceNamesToBeAdded.isEmpty()) {
       Set<ReaderSpi> samReadersToBeAdded = new HashSet<>();
-      for (String deviceName : devicesToBeAdded) {
-        Set<ReaderSpi> deviceSamReaders = processPcscReader(pcscReadersByName.get(deviceName));
+      for (String deviceName : deviceNamesToBeAdded) {
+        Set<ReaderSpi> deviceSamReaders =
+            processPcscReader(deviceNameToPcscReaderMap.get(deviceName));
         if (deviceSamReaders != null) {
           samReadersToBeAdded.addAll(deviceSamReaders);
         }
@@ -161,18 +164,16 @@ class ParagonIDGen5xxPluginAdapter implements ParagonIDGen5xxPlugin, AutonomousO
    */
   private Set<ReaderSpi> processPcscReader(PcscReader pcscReader) {
 
-    String readerName = ((ReaderSpi) pcscReader).getName();
-
     // Init device
-    ParagonIDGen5xxDeviceAdapter deviceAdapter = new ParagonIDGen5xxDeviceAdapter(pcscReader);
+    ParagonIDGen5xxDeviceAdapter device = new ParagonIDGen5xxDeviceAdapter(pcscReader);
     String firmwareVersion;
     try {
-      firmwareVersion = deviceAdapter.readFirmwareVersion();
+      firmwareVersion = device.readFirmwareVersion();
     } catch (IOException e) {
       if (logger.isDebugEnabled()) {
         logger.debug(
             "Failed to read device firmware version. Skip non compliant device [reader={}, reason={}]",
-            readerName,
+            device.getName(),
             e.getMessage());
       }
       return null;
@@ -180,25 +181,26 @@ class ParagonIDGen5xxPluginAdapter implements ParagonIDGen5xxPlugin, AutonomousO
     if (!firmwareVersion.toUpperCase().contains(PARAGON_ID_GEN_5_XX_READER_IDENTIFIER)) {
       logger.error(
           "Device firmware version does not match the expected version. Skip non compliant device [reader={}, readerFirmwareVersion={}, expectedFirmwareVersionRegex={}]",
-          readerName,
+          device.getName(),
           firmwareVersion,
           PARAGON_ID_GEN_5_XX_READER_IDENTIFIER);
       return null;
     }
-    devices.put(deviceAdapter.getName(), deviceAdapter);
+    deviceNameToDeviceMap.put(device.getName(), device);
     logger.info(
-        "Compliant device added [reader={}, firmwareVersion={}]", readerName, firmwareVersion);
+        "Compliant device added [reader={}, firmwareVersion={}]",
+        device.getName(),
+        firmwareVersion);
 
     // Update SAM readers for this device
-    Set<ReaderSpi> readers = new HashSet<>();
+    Set<ReaderSpi> deviceSamReaders = new HashSet<>();
     for (byte i = 1; i <= 4; i++) {
-      readers.add(
+      deviceSamReaders.add(
           new ParagonIDGen5xxSamReaderAdapter(
-              i, deviceAdapter.getName(), deviceAdapter.getFirmwareCommandSender()));
+              i, device.getName(), device.getFirmwareCommandSender()));
     }
-    samReaders.put(deviceAdapter.getName(), readers);
-
-    return readers;
+    deviceNameToSamReadersMap.put(device.getName(), deviceSamReaders);
+    return deviceSamReaders;
   }
 
   /**
@@ -208,7 +210,7 @@ class ParagonIDGen5xxPluginAdapter implements ParagonIDGen5xxPlugin, AutonomousO
    */
   @Override
   public Map<String, ParagonIDGen5xxDevice> getDevices() {
-    return Collections.unmodifiableMap(devices);
+    return Collections.unmodifiableMap(deviceNameToDeviceMap);
   }
 
   /**

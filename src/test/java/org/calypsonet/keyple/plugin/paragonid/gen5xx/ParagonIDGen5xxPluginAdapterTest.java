@@ -234,7 +234,7 @@ class ParagonIDGen5xxPluginAdapterTest {
 
   @SuppressWarnings("unchecked")
   private Set<ReaderSpi> getAllReaderSpis() throws Exception {
-    Field field = ParagonIDGen5xxPluginAdapter.class.getDeclaredField("samReaders");
+    Field field = ParagonIDGen5xxPluginAdapter.class.getDeclaredField("deviceNameToSamReadersMap");
     field.setAccessible(true);
     Map<String, Set<ReaderSpi>> map = (Map<String, Set<ReaderSpi>>) field.get(adapter);
     Set<ReaderSpi> all = new java.util.HashSet<>();
