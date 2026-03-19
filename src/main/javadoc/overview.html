@@ -22,77 +22,91 @@
 
 <h2>Prerequisites when running under Linux</h2>
 
-<p>On Linux Debian, the SCardControl function is not enabled by default. To enable it, you need to edit the CCID
-    driver's <code>Info.plist</code> file. Here's how to do it:</p>
+<p>On Linux Debian, the SCardControl function is not enabled by default. To enable it, edit the CCID driver's
+    <code>Info.plist</code> file (typically at
+    <code>/usr/local/lib/pcsc/drivers/ccid/Info.plist</code>):</p>
 
 <ol>
-    <li>Open a terminal window.</li>
-    <li>Navigate to the directory where the CCID driver's Info.plist file is located. On Debian, this file is typically
-        located at <code>/usr/local/lib/pcsc/drivers/ccid/Info.plist</code>.
-    </li>
-    <li>Open the <code>Info.plist</code> file in a text editor.</li>
-    <li>Search for the line that starts with <code>EscapeCommandEnable</code>.</li>
-    <li>Change the value of <code>EscapeCommandEnable</code> to 1.</li>
-    <li>Save the <code>Info.plist</code> file.</li>
-    <li>Restart the computer for the changes to take effect.</li>
+    <li>Set <code>EscapeCommandEnable</code> to <code>1</code>.</li>
+    <li>Restart the computer.</li>
 </ol>
 
-<p>Once you have completed these steps, SCardControl should be enabled and the plugin should be operational under
-    Linux.</p>
+<p>Once done, SCardControl should be enabled and the plugin should be operational under Linux.</p>
 
 <h2>Prerequisites when running the plugin under Microsoft Windows</h2>
 
-<p>The <strong>Paragon ID Gen5XXX series</strong> readers are using the MS WUDFUsbccidDriver.</p>
-
-<p>When using the MS WUDFUsbccidDriver, a user-mode driver introduced in Windows 7, direct control of the smart card
-    reader (SCardControl) must be enabled on a per-reader basis. Each reader has its own USB serial number, and direct
-    control needs to be unequivocally enabled for this serial number. This can be done by modifying the Windows Registry
-    either using <code>regedit</code> or custom software.</p>
-
-<h3>Instructions</h3>
+<p>The <strong>Paragon ID Gen5XXX series</strong> readers use the MS WUDFUsbccidDriver. Direct control of the smart
+    card reader (SCardControl) must be enabled per reader via the Windows Registry.</p>
 
 <ol>
-    <li>Open the Windows Registry Editor by pressing <code>Win + R</code>, typing "regedit," and pressing Enter.</li>
-    <li>Navigate to the appropriate Registry key. For the Paragon ID reader, the key path would be:</li>
-</ol>
-
-<pre>
-HKEY_LOCAL_MACHINE
-  SYSTEM
-    CurrentControlSet
-      Enum
-        USB
-          VID_1FD3&amp;PID_CC1D
-            xxxxxxxxxxxxxxxx
-              Device Parameters
-                WUDFUsbccidDriver
-</pre>
-
-<p>Replace "xxxxxxxxxxxxxxxx" with the serial number of the specific smart card reader you want to enable.</p>
-
-<ol start="3">
-    <li>Under this key, create a new DWORD registry entry called <code>EscapeCommandEnable</code></li>
-    <li>Set the value of "EscapeCommandEnable" to 1 to enable direct control of the smart card reader.</li>
-    <li>After writing the value, unplug and plug the smart card reader again, or restart the computer, to allow the
-        driver to take the new parameter into account.
+    <li>Open Registry Editor (<code>Win + R</code> -&gt; <code>regedit</code>).</li>
+    <li>Navigate to:
+        <pre>HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Enum\USB\VID_1FD3&amp;PID_CC1D\&lt;serial_number&gt;\Device Parameters\WUDFUsbccidDriver</pre>
+        Replace <code>&lt;serial_number&gt;</code> with the USB serial number of your reader.
     </li>
+    <li>Create a DWORD value named <code>EscapeCommandEnable</code> and set it to <code>1</code>.</li>
+    <li>Unplug and reconnect the reader (or restart the computer).</li>
 </ol>
-
-<p>Please exercise caution when modifying the Windows Registry, as errors can lead to system issues. It is recommended
-    to back up the Registry before making any changes and to perform these modifications only if you are confident in
-    what you are doing.</p>
 
 <p><strong>Note:</strong> The exact Registry path and USB serial number may vary depending on the specific reader model
-    and/or on your specific setup.</p>
+    and/or your setup. Changing the CCID serial number afterwards will require updating this Registry entry.</p>
 
 <h1>Plugin specific features</h1>
-<p>This plugin is not observable, which means that the reader or readers to be used by the plugin must be connected to
-    the machine at the launch of the application.</p>
 
-<p>When registering the plugin with the Keyple SmartCardService, the present PC/SC readers are enumerated and filtered
-    by their names. Readers whose name does not contain the string "GEN5XX" are ignored. Readers whose name contains the
-    string "GEN5XX" are subject to special treatment in that the plugin will create 4 Keyple CardReaders corresponding
-    to each of the SAM slots present.</p>
+<h2>Registration and reader lifecycle</h2>
+
+<p>The Paragon ID plugin must be registered <strong>after</strong> the standard PC/SC plugin. The current list of PC/SC
+    readers must be collected and passed to the factory at registration time:</p>
+
+<pre>
+    List&lt;PcscReader&gt; pcscReaders = new ArrayList&lt;&gt;();
+    for (String name : pcscPlugin.getReaderNames()) {
+      pcscReaders.add(pcscPlugin.getReaderExtension(PcscReader.class, name));
+    }
+    Plugin addonPlugin =
+        SmartCardServiceProvider.getService()
+            .registerPlugin(ParagonIDGen5xxPluginFactoryProvider.provideFactory(pcscReaders));
+</pre>
+
+<p>Each reader in the list is probed by sending a firmware version command via <code>SCardControl</code>. Readers that
+    do not respond (not a Gen5xx device or not configured in USB CCID mode) are silently ignored. Readers that respond
+    with a firmware version string containing <code>"GEN5XX"</code> are accepted; for each of them, the plugin creates
+    4 Keyple <code>CardReader</code> instances corresponding to the SAM slots.</p>
+
+<h2>Hot-plug support</h2>
+
+<p>The plugin supports hot-plug through the <code>refresh(Collection&lt;PcscReader&gt;)</code> method exposed by
+    <code>ParagonIDGen5xxPlugin</code>. When called with the current list of PC/SC readers, it performs a
+    <strong>differential update</strong>:</p>
+
+<ul>
+    <li>SAM readers whose parent PC/SC reader is no longer present are removed.</li>
+    <li>SAM readers for newly connected PC/SC readers are added.</li>
+    <li>SAM readers for readers that were already present are preserved unchanged.</li>
+</ul>
+
+<p>To use this feature, observe the PC/SC plugin and call <code>refresh()</code> on each reader connection or
+    disconnection event:</p>
+
+<pre>
+    ObservablePlugin pcscPlugin = (ObservablePlugin) SmartCardServiceProvider.getService()
+        .registerPlugin(PcscPluginFactoryBuilder.builder().build());
+
+    // ... register the Paragon ID plugin ...
+
+    ParagonIDGen5xxPlugin addonPluginExt = addonPlugin.getExtension(ParagonIDGen5xxPlugin.class);
+
+    pcscPlugin.setPluginObservationExceptionHandler((name, e) -&gt; { /* handle error */ });
+    pcscPlugin.addObserver(event -&gt; {
+      List&lt;PcscReader&gt; current = new ArrayList&lt;&gt;();
+      for (String name : pcscPlugin.getReaderNames()) {
+        current.add(pcscPlugin.getReaderExtension(PcscReader.class, name));
+      }
+      addonPluginExt.refresh(current);
+    });
+</pre>
+
+<p>When hot-plug is not required, all Gen5xx readers must simply be connected before the application starts.</p>
 
 <p>The contactless reader of the GEN5XX device is provided by the <strong>standard Keyple PC/SC plugin</strong>, not by
     this add-on. The terminal name, as assigned by the PC/SC layer, is the common key that links the contactless reader
@@ -155,12 +169,17 @@ HKEY_LOCAL_MACHINE
     could potentially invalidate or require adjustments to these settings.</p>
 
 <h3>ECP Parameters</h3>
-<p>The <code>readVasupValue()</code> and <code>writeVasupValue(...)</code> methods allow reading and setting the content
-    of the VASUP frames defined by the ECP. The <code>readEcpProperties()</code> and
-    <code>writeEcpProperties(...)</code> methods configure the ECP for protocols A and B. These parameters can be stored
-    in two ways in the reader: volatile (RAM type memory) or non-volatile (EEPROM type memory). Volatile means they
-    return to their previous value upon every RESET. It is recommended to use the non-volatile type and thus rewrite
-    them at every application launch to avoid a dependence on the reader's previous state.</p>
+<p>The <code>readVasupValue(StorageType)</code> and <code>writeVasupValue(StorageType, byte[])</code> methods allow
+    reading and setting the content of the VASUP frames defined by the ECP. The
+    <code>readEcpProperties(StorageType)</code> and <code>writeEcpProperties(StorageType, EcpProperties)</code> methods
+    configure the ECP for protocols A and B.</p>
+<p>These parameters can be stored in two ways in the reader, controlled by the <code>StorageType</code> enum:</p>
+<ul>
+    <li><code>VOLATILE</code> — stored in RAM; values are lost on every RESET.</li>
+    <li><code>NON_VOLATILE</code> — stored in EEPROM; values are retained across resets.</li>
+</ul>
+<p>It is recommended to use <code>NON_VOLATILE</code> storage and to rewrite these parameters at every application
+    launch to avoid a dependence on the reader's previous state.</p>
 
 <h2>Contact readers specific features</h2>
 <p>This section outlines the specialized functionalities provided for contact readers by the plugin.</p>
@@ -188,18 +207,19 @@ HKEY_LOCAL_MACHINE
     Plugin pcscPlugin =
             SmartCardServiceProvider.getService().registerPlugin(PcscPluginFactoryBuilder.builder().build());
 
+    // Collect the current PC/SC readers and pass them to the Paragon ID plugin factory
+    List&lt;PcscReader&gt; pcscReaders = new ArrayList&lt;&gt;();
+    for (String name : pcscPlugin.getReaderNames()) {
+      pcscReaders.add(pcscPlugin.getReaderExtension(PcscReader.class, name));
+    }
+
     // Register the Paragon ID Gen5xx add-on for SAM readers and device configuration
     Plugin addonPlugin =
-            SmartCardServiceProvider.getService().registerPlugin(ParagonIDGen5xxPluginFactoryProvider.getFactory());
+            SmartCardServiceProvider.getService()
+                .registerPlugin(ParagonIDGen5xxPluginFactoryProvider.provideFactory(pcscReaders));
 
     // Get the contactless reader from the PC/SC plugin (name contains "GEN5XX")
-    CardReader contactlessReader = null;
-    for (String readerName : pcscPlugin.getReaderNames()) {
-      if (readerName.contains("GEN5XX")) {
-        contactlessReader = pcscPlugin.getReader(readerName);
-        break;
-      }
-    }
+    CardReader contactlessReader = pcscPlugin.findReader("GEN5XX");
 
     // Get the device configurator for this physical device
     ParagonIDGen5xxDevice device =
