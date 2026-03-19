@@ -86,7 +86,7 @@ class ParagonIDGen5xxDeviceAdapter implements ParagonIDGen5xxDevice {
     try {
       return pcscReader.transmitControlCommand(pcscReader.getIoctlCcidEscapeCommandId(), command);
     } catch (IllegalStateException e) {
-      throw new ReaderIOException("Reader failure.", e);
+      throw new ReaderIOException("An error occurred while transmitting control command", e);
     }
   }
 
@@ -148,7 +148,9 @@ class ParagonIDGen5xxDeviceAdapter implements ParagonIDGen5xxDevice {
       throw new IOException("An error occurred while reading VASUP value", e);
     }
     if (firmwareResponse.length < 7 || firmwareResponse.length > 22) {
-      throw new IOException("Bad length in response to read VASUP: " + firmwareResponse.length);
+      throw new IOException(
+          "The firmware response to the 'Read VASUP Value' command is the wrong size. Expected to be in range [7..22], but got "
+              + firmwareResponse.length);
     }
     return Arrays.copyOfRange(firmwareResponse, 2, firmwareResponse.length);
   }
@@ -196,7 +198,8 @@ class ParagonIDGen5xxDeviceAdapter implements ParagonIDGen5xxDevice {
     }
     if (firmwareResponse.length != 3) {
       throw new IOException(
-          "Bad length in response to read ECP properties: " + firmwareResponse.length);
+          "The firmware response to the 'Read ECP Properties' command is the wrong size. Expected to be 3, but got "
+              + firmwareResponse.length);
     }
     return new EcpProperties(firmwareResponse[1], firmwareResponse[2]);
   }
@@ -247,7 +250,8 @@ class ParagonIDGen5xxDeviceAdapter implements ParagonIDGen5xxDevice {
       }
       if (firmwareResponse.length < 2) {
         throw new IOException(
-            "Bad length in response to read device EEPROM: " + firmwareResponse.length);
+            "The firmware response to the 'Read Device EEPROM' command is the wrong size. Expected to be greater or equal to 2, but got "
+                + firmwareResponse.length);
       }
       result[i] = firmwareResponse[1];
     }
@@ -276,7 +280,7 @@ class ParagonIDGen5xxDeviceAdapter implements ParagonIDGen5xxDevice {
         throw new IOException("An error occurred while writing device EEPROM", e);
       }
       if (firmwareResponse.length < 1) {
-        throw new IOException("Empty response while writing device EEPROM");
+        throw new IOException("Empty response received while writing device EEPROM");
       }
       if (firmwareResponse[0] != 1) {
         throw new IOException(

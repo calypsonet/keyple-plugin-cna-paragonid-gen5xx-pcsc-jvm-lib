@@ -19,8 +19,8 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.eclipse.keyple.core.plugin.AutonomousObservablePluginApi;
-import org.eclipse.keyple.core.plugin.PluginIOException;
 import org.eclipse.keyple.core.plugin.spi.AutonomousObservablePluginSpi;
 import org.eclipse.keyple.core.plugin.spi.reader.ReaderSpi;
 import org.eclipse.keyple.plugin.pcsc.PcscReader;
@@ -84,7 +84,7 @@ class ParagonIDGen5xxPluginAdapter implements ParagonIDGen5xxPlugin, AutonomousO
    * @since 1.0.0
    */
   @Override
-  public Set<ReaderSpi> searchAvailableReaders() throws PluginIOException {
+  public Set<ReaderSpi> searchAvailableReaders() {
     Set<ReaderSpi> allReaders = new HashSet<>();
     for (PcscReader pcscReader : initialPcscReaders) {
       Set<ReaderSpi> spis = processReader(pcscReader);
@@ -131,7 +131,8 @@ class ParagonIDGen5xxPluginAdapter implements ParagonIDGen5xxPlugin, AutonomousO
         devices.remove(terminal);
       }
       if (!samNamesToRemove.isEmpty()) {
-        logger.info("Removing SAM readers for disconnected devices: {}", samNamesToRemove);
+        logger.info(
+            "Removing SAM readers for disconnected devices [samReaderNames={}]", samNamesToRemove);
         autonomousObservablePluginApi.onReaderDisconnected(samNamesToRemove);
       }
     }
@@ -146,7 +147,9 @@ class ParagonIDGen5xxPluginAdapter implements ParagonIDGen5xxPlugin, AutonomousO
         }
       }
       if (!newSamReaders.isEmpty()) {
-        logger.info("Adding SAM readers for newly connected devices.");
+        logger.info(
+            "Adding SAM readers for newly connected devices [samReaderNames={}]",
+            newSamReaders.stream().map(ReaderSpi::getName).collect(Collectors.toList()));
         autonomousObservablePluginApi.onReaderConnected(newSamReaders);
       }
     }
@@ -167,17 +170,24 @@ class ParagonIDGen5xxPluginAdapter implements ParagonIDGen5xxPlugin, AutonomousO
     try {
       firmwareVersion = deviceAdapter.readFirmwareVersion();
     } catch (IOException e) {
-      // Not a compliant reader — silently skip.
       if (logger.isDebugEnabled()) {
-        logger.debug("Reader '{}' is not a compliant reader: {}", readerName, e.getMessage());
+        logger.debug(
+            "Failed to read device firmware version. Skip non compliant device [reader={}, reason={}]",
+            readerName,
+            e.getMessage());
       }
       return null;
     }
     if (!firmwareVersion.toUpperCase().contains(PARAGON_ID_GEN_5_XX_READER_IDENTIFIER)) {
-      logger.error("Bad reader version string: {}", firmwareVersion);
+      logger.error(
+          "Device firmware version does not match the expected version. Skip non compliant device [reader={}, readerFirmwareVersion={}, expectedFirmwareVersionRegex={}]",
+          readerName,
+          firmwareVersion,
+          PARAGON_ID_GEN_5_XX_READER_IDENTIFIER);
       return null;
     }
-    logger.info("Firmware version: {}", firmwareVersion);
+    logger.info(
+        "Compliant device found [reader={}, firmwareVersion={}]", readerName, firmwareVersion);
     devices.put(deviceAdapter.getName(), deviceAdapter);
     Set<ReaderSpi> spis = new HashSet<>();
     for (byte i = 1; i <= 4; i++) {

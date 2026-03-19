@@ -23,19 +23,20 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 class ParagonIDGen5xxSamReaderAdapter implements ParagonIDGen5xxSamReader, ReaderSpi {
+
   private static final Logger logger =
       LoggerFactory.getLogger(ParagonIDGen5xxSamReaderAdapter.class);
   private static final byte T0 = 1;
   private static final byte T1 = 2;
   private static final byte DEFAULT_FIDI_FOR_PPS = (byte) 0x96;
+
   private final byte slotNumber;
   private final String readerName;
-
   private final FirmwareCommandSender firmwareCommandSender;
+
   private String powerOnData;
   private byte innovatronHspByte = 0; // HSP is disabled by default
   private byte iso7816T1Byte = T0; // ISO is always enabled, T=0 by default
-
   private byte fiDi = DEFAULT_FIDI_FOR_PPS;
 
   /**
@@ -76,35 +77,45 @@ class ParagonIDGen5xxSamReaderAdapter implements ParagonIDGen5xxSamReader, Reade
     byte[] samResponse =
         firmwareCommandSender.send(new FirmwareCommand(RESET_SAM, resetCommandParam));
     if (samResponse == null || samResponse.length < 3) {
-      throw new ReaderIOException("Bad response to RESET command");
+      throw new ReaderIOException(
+          "The firmware response to the 'Reset SAM' command is the wrong size. Expected to be greater or equal to 3, but got "
+              + (samResponse != null ? samResponse.length : "null"));
     }
     if (logger.isDebugEnabled()) {
       switch (samResponse[0]) {
         case 0x00:
-          logger.debug("Data received in Innovatron protocol");
+          if (logger.isDebugEnabled()) {
+            logger.debug("Data received in Innovatron protocol");
+          }
           break;
         case (byte) 0x80:
-          logger.debug("Data received in ISO 7816 protocol");
+          if (logger.isDebugEnabled()) {
+            logger.debug("Data received in ISO 7816 protocol");
+          }
           break;
         case (byte) 0x81:
-          logger.debug("Data received in ISO 7816 protocol but writing prohibited");
+          if (logger.isDebugEnabled()) {
+            logger.debug("Data received in ISO 7816 protocol but writing prohibited");
+          }
           break;
         case (byte) 0x82:
-          logger.debug("Data received in ISO 7816 protocol but speed is fixed at default speed");
+          if (logger.isDebugEnabled()) {
+            logger.debug("Data received in ISO 7816 protocol but speed is fixed at default speed");
+          }
           break;
         default:
           break;
       }
     }
     if (samResponse[0] == (byte) 0xFF) {
-      throw new CardIOException("No response from the card after RESET");
+      throw new CardIOException("No response received from the SAM after the reset");
     }
     if (samResponse[0] != 0x00
         && samResponse[0] != (byte) 0x80
         && samResponse[0] != (byte) 0x81
         && samResponse[0] != (byte) 0x82) {
       throw new IllegalStateException(
-          "Unexpected command status: " + HexUtil.toHex(samResponse[0]));
+          "Unexpected 'Reset SAM' firmware command status: " + HexUtil.toHex(samResponse[0]));
     }
     if ((samResponse[0] & (byte) 0xF0) == (byte) 0x80) {
       // send PPS in ISO mode
@@ -113,11 +124,11 @@ class ParagonIDGen5xxSamReaderAdapter implements ParagonIDGen5xxSamReader, Reade
               new FirmwareCommand(
                   SET_SAM_BAUDRATE_PPS, new byte[] {(byte) (iso7816T1Byte == T0 ? 0 : 1), fiDi}));
       if (commandResponse == null || commandResponse.length < 1) {
-        logger.warn("Empty response to PPS negotiation command.");
+        logger.warn("Empty response received to PPS negotiation command");
       } else if (commandResponse[0] == 0) {
-        logger.info("PPS negotiation succeeded.");
+        logger.info("PPS negotiation succeeded");
       } else {
-        logger.info("PPS negotiation failed.");
+        logger.warn("PPS negotiation failed [status={}]", HexUtil.toHex(commandResponse[0]));
       }
     }
     int atrLength = samResponse.length - 2;
@@ -178,12 +189,15 @@ class ParagonIDGen5xxSamReaderAdapter implements ParagonIDGen5xxSamReader, Reade
         firmwareCommandSender.send(new FirmwareCommand(SEND_TO_SAM, apduIn, slotNumber, direction));
 
     if (samResponse == null || samResponse.length < 2) {
-      throw new ReaderIOException("Bad response to SEND_TO_SAM command");
+      throw new ReaderIOException(
+          "The firmware response to the 'Send to SAM' command is the wrong size. Expected to be greater or equal to 3, but got "
+              + (samResponse != null ? samResponse.length : "null"));
     }
     if (samResponse[0] == 0) {
       return Arrays.copyOfRange(samResponse, 2, samResponse.length);
     }
-    throw new CardIOException("Unexpected command status: " + HexUtil.toHex(samResponse[0]));
+    throw new CardIOException(
+        "Unexpected 'Send to SAM' firmware command status: " + HexUtil.toHex(samResponse[0]));
   }
 
   /**

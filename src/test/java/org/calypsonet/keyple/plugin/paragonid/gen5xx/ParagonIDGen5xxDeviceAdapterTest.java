@@ -133,7 +133,7 @@ class ParagonIDGen5xxDeviceAdapterTest {
 
     assertThatThrownBy(() -> adapter.readCcidSerialNumber())
         .isInstanceOf(IOException.class)
-        .hasMessageContaining("Bad length");
+        .hasMessageContaining("wrong size");
   }
 
   // ── writeCcidSerialNumber (writeToEeprom) ─────────────────────────────────
