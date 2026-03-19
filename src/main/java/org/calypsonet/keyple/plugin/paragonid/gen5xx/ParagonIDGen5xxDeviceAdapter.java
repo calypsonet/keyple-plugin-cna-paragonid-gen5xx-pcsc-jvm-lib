@@ -34,7 +34,6 @@ class ParagonIDGen5xxDeviceAdapter implements ParagonIDGen5xxDevice {
   private static final int CCID_SERIAL_NUMBER_LENGTH = 8;
   private static final int CCID_SERIAL_NUMBER_EEPROM_OFFSET = 0x23;
 
-  private final PcscReader pcscReader;
   private final FirmwareCommandSender firmwareCommandSender;
   private final String name;
 
@@ -45,7 +44,6 @@ class ParagonIDGen5xxDeviceAdapter implements ParagonIDGen5xxDevice {
    * @since 2.0.0
    */
   ParagonIDGen5xxDeviceAdapter(PcscReader pcscReader) {
-    this.pcscReader = pcscReader;
     this.name = ((ReaderSpi) pcscReader).getName();
     this.firmwareCommandSender = new FirmwareCommandSender(pcscReader);
   }

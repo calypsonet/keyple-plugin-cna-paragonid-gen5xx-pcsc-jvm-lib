@@ -37,7 +37,7 @@ class ParagonIDGen5xxPluginAdapter implements ParagonIDGen5xxPlugin, AutonomousO
   /** SAM readers grouped by terminal name: one entry per Gen5xx device, with 4 SAM readers each. */
   private final Map<String, Set<ReaderSpi>> samReaderSpis = new HashMap<>();
 
-  private final Map<String, ParagonIDGen5xxDeviceAdapter> devices = new HashMap<>();
+  private final Map<String, ParagonIDGen5xxDevice> devices = new HashMap<>();
   private AutonomousObservablePluginApi autonomousObservablePluginApi;
 
   ParagonIDGen5xxPluginAdapter(Collection<PcscReader> pcscReaders) {
