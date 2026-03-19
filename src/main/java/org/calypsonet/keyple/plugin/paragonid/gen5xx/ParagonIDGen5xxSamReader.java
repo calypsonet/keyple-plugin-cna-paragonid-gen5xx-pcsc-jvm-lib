@@ -47,7 +47,7 @@ public interface ParagonIDGen5xxSamReader extends KeypleReaderExtension {
   /**
    * Sets the FI/DI value for PPS negotiation.
    *
-   * @param fiDi the FI/DI value to be set for PPS negotiation. Default value is 0x96. For more
+   * @param fiDi the FI/DI value to be set for PPS negotiation. The default value is 0x96. For more
    *     details, please refer to the ISO/IEC 7816 standard defining the PPS protocol.
    * @since 1.0.0
    */

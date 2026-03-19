@@ -58,39 +58,39 @@ class ParagonIDGen5xxPluginAdapterTest {
     adapter = new ParagonIDGen5xxPluginAdapter(Collections.emptyList());
     adapter.setCallback(callback);
     processReaderMethod =
-        ParagonIDGen5xxPluginAdapter.class.getDeclaredMethod("processReader", PcscReader.class);
+        ParagonIDGen5xxPluginAdapter.class.getDeclaredMethod("processPcscReader", PcscReader.class);
     processReaderMethod.setAccessible(true);
   }
 
   // ── processReader ─────────────────────────────────────────────────────────
 
   @Test
-  void processReader_wrongFirmwareVersion_terminalIgnoredAndDevicesEmpty() throws Exception {
+  void processPcscReader_wrongFirmwareVersion_terminalIgnoredAndDevicesEmpty() throws Exception {
     PcscReader r = mockGen5xxReader("ASK-RFID GEN5XX CCID 0", new byte[] {0x00, 'X', 'Y', 'Z'});
 
-    invokeProcessReader(r);
+    invokeProcessPcscReader(r);
 
     assertThat(adapter.getDevices()).isEmpty();
     assertThat(getAllReaderSpis()).isEmpty();
   }
 
   @Test
-  void processReader_validReader_addsOneDeviceAnd4Readers() throws Exception {
+  void processPcscReader_validReader_addsOneDeviceAnd4Readers() throws Exception {
     PcscReader r = mockGen5xxReader("ASK-RFID GEN5XX CCID 0", gen5xxFirmwareResponse());
 
-    invokeProcessReader(r);
+    invokeProcessPcscReader(r);
 
     assertThat(adapter.getDevices()).hasSize(1).containsKey("ASK-RFID GEN5XX CCID 0");
     assertThat(getAllReaderSpis()).hasSize(4);
   }
 
   @Test
-  void processReader_twoValidReaders_adds2DevicesAnd8Readers() throws Exception {
+  void processPcscReader_twoValidReaders_adds2DevicesAnd8Readers() throws Exception {
     PcscReader r1 = mockGen5xxReader("ASK-RFID GEN5XX CCID 0", gen5xxFirmwareResponse());
     PcscReader r2 = mockGen5xxReader("ASK-RFID GEN5XX CCID 1", gen5xxFirmwareResponse());
 
-    invokeProcessReader(r1);
-    invokeProcessReader(r2);
+    invokeProcessPcscReader(r1);
+    invokeProcessPcscReader(r2);
 
     assertThat(adapter.getDevices()).hasSize(2);
     assertThat(getAllReaderSpis()).hasSize(8);
@@ -221,7 +221,7 @@ class ParagonIDGen5xxPluginAdapterTest {
     return new byte[] {0x00, 'G', 'E', 'N', '5', 'X', 'X'};
   }
 
-  private void invokeProcessReader(PcscReader r) throws Exception {
+  private void invokeProcessPcscReader(PcscReader r) throws Exception {
     try {
       processReaderMethod.invoke(adapter, r);
     } catch (InvocationTargetException e) {
@@ -234,7 +234,7 @@ class ParagonIDGen5xxPluginAdapterTest {
 
   @SuppressWarnings("unchecked")
   private Set<ReaderSpi> getAllReaderSpis() throws Exception {
-    Field field = ParagonIDGen5xxPluginAdapter.class.getDeclaredField("samReaderSpis");
+    Field field = ParagonIDGen5xxPluginAdapter.class.getDeclaredField("samReaders");
     field.setAccessible(true);
     Map<String, Set<ReaderSpi>> map = (Map<String, Set<ReaderSpi>>) field.get(adapter);
     Set<ReaderSpi> all = new java.util.HashSet<>();

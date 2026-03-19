@@ -74,7 +74,7 @@ public interface ParagonIDGen5xxDevice {
   void writeCcidSerialNumber(byte[] serialNumber) throws IOException;
 
   /**
-   * Reads the value of the VASUP (Value Added Service wake Up frame) from the device.
+   * Reads the value of the VASUP (Value Added Service wake UP frame) from the device.
    *
    * @param storageType The type of storage.
    * @return The value of the VASUP as a byte array which ranges from 5 to 20 in size.
@@ -85,12 +85,12 @@ public interface ParagonIDGen5xxDevice {
   byte[] readVasupValue(StorageType storageType) throws IOException;
 
   /**
-   * Writes the value of the VASUP (Value Added Service wake Up frame) to the device.
+   * Writes the value of the VASUP (Value Added Service wake UP frame) to the device.
    *
    * @param storageType The type of storage.
-   * @param vasupValue The value of the VASUP to be written, represented as a byte array. Size of
-   *     this array should be between 5 and 20.
-   * @throws IllegalArgumentException if an argument is null or if the provided byte array is null,
+   * @param vasupValue The value of the VASUP to be written, represented as a byte array. The size
+   *     of this array should be between 5 and 20.
+   * @throws IllegalArgumentException if an argument is null, or if the provided byte array is null,
    *     less than 5 bytes, or more than 20 bytes.
    * @throws IOException if there is an error writing the VASUP value.
    * @since 2.0.0

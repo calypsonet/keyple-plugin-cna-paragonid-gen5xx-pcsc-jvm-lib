@@ -32,10 +32,10 @@ class ParagonIDGen5xxDeviceAdapter implements ParagonIDGen5xxDevice {
 
   private static final String STORAGE_TYPE = "storageType";
   private static final int CCID_SERIAL_NUMBER_LENGTH = 8;
-  private static final int CCID_SERIAL_NUMBER_EEPROM_OFFSET = 0x23;
+  private static final int CCID_SERIAL_NUMBER_EEPROM_OFFSET = 35;
 
-  private final FirmwareCommandSender firmwareCommandSender;
   private final String name;
+  private final FirmwareCommandSender firmwareCommandSender;
 
   /**
    * Constructor.
@@ -44,8 +44,8 @@ class ParagonIDGen5xxDeviceAdapter implements ParagonIDGen5xxDevice {
    * @since 2.0.0
    */
   ParagonIDGen5xxDeviceAdapter(PcscReader pcscReader) {
-    this.name = ((ReaderSpi) pcscReader).getName();
-    this.firmwareCommandSender = new FirmwareCommandSender(pcscReader);
+    name = ((ReaderSpi) pcscReader).getName();
+    firmwareCommandSender = new FirmwareCommandSender(pcscReader);
   }
 
   /**

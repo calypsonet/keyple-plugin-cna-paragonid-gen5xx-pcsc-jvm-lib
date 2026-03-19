@@ -30,7 +30,8 @@ class FirmwareCommand {
    */
   FirmwareCommand(FirmwareCscCommandId firmwareCscCommandId, byte[] payload) {
     // Command byte array initialization
-    // First byte is 0, second is class byte, third is instruction byte, followed by the payload
+    // First byte is 0, the second is class byte, the third is instruction byte, followed by the
+    // payload
     commandBytes = new byte[3 + payload.length];
     commandBytes[0] = 0; // protocol byte
     commandBytes[1] = firmwareCscCommandId.getClassByte();

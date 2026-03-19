@@ -49,6 +49,7 @@ class FirmwareCommandSender {
    * @throws ReaderIOException If there is an error in transmitting the command to the device.
    */
   byte[] send(FirmwareCommand command) throws ReaderIOException {
+
     byte[] commandBytes = command.getCommandBytes();
     if (logger.isTraceEnabled()) {
       logger.trace(

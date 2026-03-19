@@ -84,24 +84,16 @@ class ParagonIDGen5xxSamReaderAdapter implements ParagonIDGen5xxSamReader, Reade
     if (logger.isDebugEnabled()) {
       switch (samResponse[0]) {
         case 0x00:
-          if (logger.isDebugEnabled()) {
-            logger.debug("Data received in Innovatron protocol");
-          }
+          logger.debug("Data received in Innovatron protocol");
           break;
         case (byte) 0x80:
-          if (logger.isDebugEnabled()) {
-            logger.debug("Data received in ISO 7816 protocol");
-          }
+          logger.debug("Data received in ISO 7816 protocol");
           break;
         case (byte) 0x81:
-          if (logger.isDebugEnabled()) {
-            logger.debug("Data received in ISO 7816 protocol but writing prohibited");
-          }
+          logger.debug("Data received in ISO 7816 protocol but writing prohibited");
           break;
         case (byte) 0x82:
-          if (logger.isDebugEnabled()) {
-            logger.debug("Data received in ISO 7816 protocol but speed is fixed at default speed");
-          }
+          logger.debug("Data received in ISO 7816 protocol but speed is fixed at default speed");
           break;
         default:
           break;

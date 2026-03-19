@@ -29,7 +29,7 @@ public interface ParagonIDGen5xxPlugin extends KeyplePluginExtension {
    *
    * <p>The device name matches the contactless reader name exposed by the standard Keyple PC/SC
    * plugin for the same physical device, allowing the application to correlate contactless readers,
-   * SAM slots and device configuration.
+   * SAM slots, and device configuration.
    *
    * @return A not null, possibly empty map of {@link ParagonIDGen5xxDevice} instances keyed by
    *     device name.
