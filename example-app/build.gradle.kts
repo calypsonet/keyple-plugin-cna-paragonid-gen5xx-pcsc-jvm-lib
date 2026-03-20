@@ -34,12 +34,7 @@ dependencies {
   implementation("org.eclipse.keyple:keyple-plugin-pcsc-java-lib")
 
   // Paragon ID Gen5xx plugin – manages the SAM slots of the Gen5xx reader
-  // Prerequisites: run `./gradlew publishToMavenLocal` in the parent project first
-  implementation(
-      "org.calypsonet.keyple:keyple-plugin-cna-paragonid-gen5xx-pcsc-jvm-lib:2.0.0-SNAPSHOT"
-  ) {
-    isChanging = true
-  }
+  implementation(project(":"))
 
   // Logging
   implementation("org.slf4j:slf4j-simple:1.7.36")
@@ -62,7 +57,7 @@ tasks {
   spotless {
     java {
       target("src/**/*.java")
-      licenseHeaderFile("${project.rootDir}/LICENSE_HEADER")
+      licenseHeaderFile("${project.projectDir}/LICENSE_HEADER")
       importOrder("java", "javax", "org", "com", "")
       removeUnusedImports()
       googleJavaFormat()
