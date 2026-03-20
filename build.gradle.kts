@@ -6,7 +6,7 @@ plugins {
   java
   `maven-publish`
   signing
-  id("com.diffplug.spotless") version "6.25.0"
+  id("com.diffplug.spotless") version "8.2.1"
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -94,7 +94,8 @@ tasks {
       overview = "src/main/javadoc/overview.html"
       windowTitle = "$titleProperty - ${project.version}"
       header(
-          "<div style=\"margin-top: 7px\">$javadocLogo $titleProperty - ${project.version}</div>")
+          "<div style=\"margin-top: 7px\">$javadocLogo $titleProperty - ${project.version}</div>"
+      )
       docTitle("$titleProperty - ${project.version}")
       use(true)
       bottom(javadocCopyright)
@@ -122,7 +123,9 @@ tasks {
               "Specification-Vendor" to (project.findProperty("organization.name") as String),
               "Created-By" to
                   "${System.getProperty("java.version")} (${System.getProperty("java.vendor")})",
-              "Build-Jdk" to System.getProperty("java.version")))
+              "Build-Jdk" to System.getProperty("java.version"),
+          )
+      )
     }
   }
   named<Jar>("sourcesJar") {
@@ -131,7 +134,9 @@ tasks {
       attributes(
           mapOf(
               "Implementation-Title" to "${project.findProperty("title") as String} Sources",
-              "Implementation-Version" to project.version))
+              "Implementation-Version" to project.version,
+          )
+      )
     }
   }
   named<Jar>("javadocJar") {
@@ -141,7 +146,9 @@ tasks {
       attributes(
           mapOf(
               "Implementation-Title" to "${project.findProperty("title") as String} Documentation",
-              "Implementation-Version" to project.version))
+              "Implementation-Version" to project.version,
+          )
+      )
     }
   }
 }
@@ -184,7 +191,9 @@ publishing {
             mapOf(
                 "project.build.sourceEncoding" to "UTF-8",
                 "maven.compiler.source" to javaSourceLevel,
-                "maven.compiler.target" to javaTargetLevel))
+                "maven.compiler.target" to javaTargetLevel,
+            )
+        )
       }
     }
   }

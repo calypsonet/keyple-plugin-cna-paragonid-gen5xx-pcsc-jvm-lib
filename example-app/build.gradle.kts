@@ -1,6 +1,7 @@
 ///////////////////////////////////////////////////////////////////////////////
 //  GRADLE CONFIGURATION
 ///////////////////////////////////////////////////////////////////////////////
+
 plugins {
   java
   application
@@ -10,21 +11,6 @@ plugins {
 ///////////////////////////////////////////////////////////////////////////////
 //  APP CONFIGURATION
 ///////////////////////////////////////////////////////////////////////////////
-repositories {
-  mavenLocal()
-  maven(url = "https://repo.eclipse.org/service/local/repositories/maven_central/content")
-  mavenCentral()
-  maven(url = "https://oss.sonatype.org/content/repositories/snapshots")
-}
-
-spotless {
-  java {
-    target("src/**/*.java")
-    licenseHeaderFile("${project.projectDir}/../LICENSE_HEADER")
-    importOrder("java", "javax", "org", "com", "")
-    googleJavaFormat()
-  }
-}
 
 dependencies {
   // Keyple BOM – manages versions of all Keyple / Keypop artifacts
@@ -50,13 +36,18 @@ dependencies {
   // Paragon ID Gen5xx plugin – manages the SAM slots of the Gen5xx reader
   // Prerequisites: run `./gradlew publishToMavenLocal` in the parent project first
   implementation(
-      "org.calypsonet.keyple:keyple-plugin-cna-paragonid-gen5xx-pcsc-jvm-lib:2.0.0-SNAPSHOT") {
-        isChanging = true
-      }
+      "org.calypsonet.keyple:keyple-plugin-cna-paragonid-gen5xx-pcsc-jvm-lib:2.0.0-SNAPSHOT"
+  ) {
+    isChanging = true
+  }
 
   // Logging
   implementation("org.slf4j:slf4j-simple:1.7.36")
 }
+
+///////////////////////////////////////////////////////////////////////////////
+//  STANDARD CONFIGURATION FOR JAVA EXAMPLE PROJECTS
+///////////////////////////////////////////////////////////////////////////////
 
 val javaSourceLevel: String by project
 val javaTargetLevel: String by project
@@ -67,9 +58,26 @@ java {
   println("Compiling Java $sourceCompatibility to Java $targetCompatibility.")
 }
 
+tasks {
+  spotless {
+    java {
+      target("src/**/*.java")
+      licenseHeaderFile("${project.rootDir}/LICENSE_HEADER")
+      importOrder("java", "javax", "org", "com", "")
+      removeUnusedImports()
+      googleJavaFormat()
+    }
+    kotlinGradle {
+      target("**/*.kts")
+      ktfmt()
+    }
+  }
+}
+
 application {
   mainClass.set(
-      "org.calypsonet.keyple.example.card.calypso.paragonidgen5xx.Main_CardAuthentication_ParagonIDGen5xx")
+      "org.calypsonet.keyple.example.card.calypso.paragonidgen5xx.Main_CardAuthentication_ParagonIDGen5xx"
+  )
 }
 
 tasks.register<JavaExec>("runRawTest") {
@@ -77,7 +85,8 @@ tasks.register<JavaExec>("runRawTest") {
   description = "Send raw SAM APDUs while NFC channel is open (SEM_TIMEOUT reproduction test)"
   classpath = sourceSets["main"].runtimeClasspath
   mainClass.set(
-      "org.calypsonet.keyple.example.card.calypso.paragonidgen5xx.Main_RawSamApdu_ParagonIDGen5xx")
+      "org.calypsonet.keyple.example.card.calypso.paragonidgen5xx.Main_RawSamApdu_ParagonIDGen5xx"
+  )
 }
 
 tasks.register<JavaExec>("runHotPlug") {
@@ -86,6 +95,7 @@ tasks.register<JavaExec>("runHotPlug") {
       "Observe PC/SC reader connections/disconnections and refresh the Paragon ID plugin accordingly"
   classpath = sourceSets["main"].runtimeClasspath
   mainClass.set(
-      "org.calypsonet.keyple.example.card.calypso.paragonidgen5xx.Main_HotPlug_ParagonIDGen5xx")
+      "org.calypsonet.keyple.example.card.calypso.paragonidgen5xx.Main_HotPlug_ParagonIDGen5xx"
+  )
   standardInput = System.`in`
 }
