@@ -28,13 +28,12 @@ spotless {
 
 dependencies {
   // Keyple BOM – manages versions of all Keyple / Keypop artifacts
-  implementation(platform("org.eclipse.keyple:keyple-java-bom:2026.03.16"))
+  implementation(platform("org.eclipse.keyple:keyple-java-bom:2026.03.19"))
 
   // Keypop APIs
   implementation("org.eclipse.keypop:keypop-reader-java-api")
   implementation("org.eclipse.keypop:keypop-calypso-card-java-api")
   implementation("org.eclipse.keypop:keypop-calypso-crypto-legacysam-java-api")
-  implementation("org.eclipse.keypop:keypop-genericcard-jvm-api")
 
   // Keyple core
   implementation("org.eclipse.keyple:keyple-common-java-api")
@@ -45,21 +44,18 @@ dependencies {
   implementation("org.eclipse.keyple:keyple-card-calypso-java-lib")
   implementation("org.eclipse.keyple:keyple-card-calypso-crypto-legacysam-java-lib")
 
-  // Generic card extension – allows sending raw APDUs without the Calypso layer
-  implementation("org.eclipse.keyple:keyple-card-generic-java-lib")
-
   // Standard PC/SC plugin – manages the contactless interface of the Gen5xx reader
   implementation("org.eclipse.keyple:keyple-plugin-pcsc-java-lib")
 
   // Paragon ID Gen5xx plugin – manages the SAM slots of the Gen5xx reader
   // Prerequisites: run `./gradlew publishToMavenLocal` in the parent project first
   implementation(
-      "org.calypsonet.keyple:keyple-plugin-cna-paragonid-gen5xx-pcsc-jvm-lib:1.0.0-SNAPSHOT") {
+      "org.calypsonet.keyple:keyple-plugin-cna-paragonid-gen5xx-pcsc-jvm-lib:2.0.0-SNAPSHOT") {
         isChanging = true
       }
 
   // Logging
-  implementation("org.slf4j:slf4j-simple:1.7.32")
+  implementation("org.slf4j:slf4j-simple:1.7.36")
 }
 
 val javaSourceLevel: String by project

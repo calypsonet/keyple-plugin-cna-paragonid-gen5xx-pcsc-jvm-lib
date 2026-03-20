@@ -86,15 +86,12 @@ public class Main_HotPlug_ParagonIDGen5xx {
 
     pcscPlugin.setPluginObservationExceptionHandler(
         (pluginName, e) ->
-            logger.error(
-                "Plugin observation error on {}: {}", pluginName, e.getMessage(), e));
+            logger.error("Plugin observation error on {}: {}", pluginName, e.getMessage(), e));
 
     pcscPlugin.addObserver(
         event -> {
           logger.info(
-              "PC/SC event: {} – affected reader(s): {}",
-              event.getType(),
-              event.getReaderNames());
+              "PC/SC event: {} – affected reader(s): {}", event.getType(), event.getReaderNames());
 
           // Collect the current snapshot of PC/SC readers (already updated by
           // the PC/SC plugin before this callback is invoked) and refresh the
@@ -147,8 +144,7 @@ public class Main_HotPlug_ParagonIDGen5xx {
     } else {
       logger.info("{} Gen5xx device(s) connected:", devices.size());
       for (String terminalName : devices.keySet()) {
-        logger.info(
-            "  -> {} -> SAM SLOT 0..3", terminalName);
+        logger.info("  -> {} -> SAM SLOT 0..3", terminalName);
       }
     }
   }
