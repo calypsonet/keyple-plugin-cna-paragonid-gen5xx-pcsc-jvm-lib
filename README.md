@@ -34,7 +34,7 @@ It also requires the **standard Keyple PC/SC plugin** (`keyple-plugin-pcsc-java-
 
 # Paragon ID Readers
 
-**Paragon ID Gen5XXX series** readers are multiprotocol readers integrating an ISO/IEC 14443 contactless interface and 4
+**Paragon ID Gen5XX series** readers are multiprotocol readers integrating an ISO/IEC 14443 contactless interface and 4
 ISO/IEC 7816 contact interfaces corresponding to as many internal slots for hosting SAMs.
 
 The reader operates in two modes: one serial (CDC) with a complete set of proprietary commands (document "ASK CSC -
@@ -56,7 +56,7 @@ Once done, SCardControl should be enabled and the plugin should be operational u
 
 ## Prerequisites when running under Microsoft Windows
 
-**Paragon ID Gen5XXX series** readers use the MS WUDFUsbccidDriver. Direct control of the smart card reader
+**Paragon ID Gen5XX series** readers use the MS WUDFUsbccidDriver. Direct control of the smart card reader
 (SCardControl) must be enabled per reader via the Windows Registry.
 
 1. Open Registry Editor (`Win + R` -> `regedit`).
