@@ -1,77 +1,218 @@
 ///////////////////////////////////////////////////////////////////////////////
 //  GRADLE CONFIGURATION
 ///////////////////////////////////////////////////////////////////////////////
+
 plugins {
-    java
-    id("com.diffplug.spotless") version "5.10.2"
-    jacoco
-    id("maven-publish")
-}
-buildscript {
-    repositories {
-        mavenLocal()
-        maven(url = "https://repo.eclipse.org/service/local/repositories/maven_central/content")
-        mavenCentral()
-    }
+  java
+  `maven-publish`
+  signing
+  id("com.diffplug.spotless") version "8.2.1"
 }
 
 ///////////////////////////////////////////////////////////////////////////////
 //  APP CONFIGURATION
 ///////////////////////////////////////////////////////////////////////////////
-repositories {
-    mavenLocal()
-    maven(url = "https://repo.eclipse.org/service/local/repositories/maven_central/content")
-    mavenCentral()
-    maven(url = "https://oss.sonatype.org/content/repositories/snapshots")
-}
+
 dependencies {
-    implementation("org.eclipse.keyple:keyple-common-java-api:2.0.0")
-    implementation("org.eclipse.keyple:keyple-plugin-java-api:2.2.0")
-    implementation("org.eclipse.keyple:keyple-util-java-lib:2.3.1")
-    implementation("org.slf4j:slf4j-api:1.7.32")
+  implementation("org.eclipse.keyple:keyple-common-java-api:2.0.2")
+  implementation("org.eclipse.keyple:keyple-plugin-java-api:2.3.2")
+  implementation("org.eclipse.keyple:keyple-util-java-lib:2.4.1")
+  compileOnly("org.eclipse.keyple:keyple-plugin-pcsc-java-lib:2.6.2")
+  compileOnly("org.slf4j:slf4j-api:1.7.36")
+
+  testRuntimeOnly("org.slf4j:slf4j-simple:1.7.36")
+  testImplementation("org.eclipse.keyple:keyple-plugin-pcsc-java-lib:2.6.2")
+  testImplementation("org.junit.jupiter:junit-jupiter:5.10.2")
+  testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+  testImplementation("org.mockito:mockito-core:5.11.0")
+  testImplementation("org.mockito:mockito-junit-jupiter:5.11.0")
+  testImplementation("org.assertj:assertj-core:3.27.7")
+}
+
+tasks {
+  jar {
+    duplicatesStrategy = DuplicatesStrategy.WARN
+    from(fileTree("libs").filter { it.exists() && it.name.endsWith(".jar") }.map { zipTree(it) })
+  }
+}
+
+///////////////////////////////////////////////////////////////////////////////
+//  STANDARD CONFIGURATION FOR JAVA PROJECTS
+///////////////////////////////////////////////////////////////////////////////
+
+if (project.hasProperty("releaseTag")) {
+  project.version = project.property("releaseTag") as String
+  println("Release mode: version set to ${project.version}")
+} else {
+  println("Development mode: version is ${project.version}")
 }
 
 val javaSourceLevel: String by project
 val javaTargetLevel: String by project
+
 java {
-    sourceCompatibility = JavaVersion.toVersion(javaSourceLevel)
-    targetCompatibility = JavaVersion.toVersion(javaTargetLevel)
-    println("Compiling Java $sourceCompatibility to Java $targetCompatibility.")
-    withJavadocJar()
-    withSourcesJar()
+  sourceCompatibility = JavaVersion.toVersion(javaSourceLevel)
+  targetCompatibility = JavaVersion.toVersion(javaTargetLevel)
+  println("Compiling Java $sourceCompatibility to Java $targetCompatibility.")
+  withJavadocJar()
+  withSourcesJar()
+}
+
+fun copyLicenseFiles() {
+  val metaInfDir = File(layout.buildDirectory.get().asFile, "resources/main/META-INF")
+  val licenseFile = File(project.rootDir, "LICENSE")
+  val noticeFile = File(project.rootDir, "NOTICE.md")
+  metaInfDir.mkdirs()
+  licenseFile.copyTo(File(metaInfDir, "LICENSE"), overwrite = true)
+  noticeFile.copyTo(File(metaInfDir, "NOTICE.md"), overwrite = true)
+}
+
+tasks {
+  spotless {
+    java {
+      target("src/**/*.java")
+      licenseHeaderFile("${project.rootDir}/LICENSE_HEADER")
+      importOrder("java", "javax", "org", "com", "")
+      removeUnusedImports()
+      googleJavaFormat()
+    }
+    kotlinGradle {
+      target("**/*.kts")
+      ktfmt()
+    }
+  }
+  test {
+    useJUnitPlatform()
+    testLogging { events("passed", "skipped", "failed") }
+  }
+  javadoc {
+    dependsOn(processResources)
+    val javadocLogo = project.findProperty("javadoc.logo") as String
+    val javadocCopyright = project.findProperty("javadoc.copyright") as String
+    val titleProperty = project.findProperty("title") as String
+    (options as StandardJavadocDocletOptions).apply {
+      overview = "src/main/javadoc/overview.html"
+      windowTitle = "$titleProperty - ${project.version}"
+      header(
+          "<div style=\"margin-top: 7px\">$javadocLogo $titleProperty - ${project.version}</div>"
+      )
+      docTitle("$titleProperty - ${project.version}")
+      use(true)
+      bottom(javadocCopyright)
+      encoding = "UTF-8"
+      charSet = "UTF-8"
+      if (JavaVersion.current().isJava11Compatible) {
+        addBooleanOption("html5", true)
+        addStringOption("Xdoclint:none", "-quiet")
+      }
+    }
+    doFirst { println("Generating Javadoc for ${project.name} version ${project.version}") }
+  }
+  jar {
+    dependsOn(processResources)
+    doFirst { copyLicenseFiles() }
+    manifest {
+      attributes(
+          mapOf(
+              "Implementation-Title" to (project.findProperty("title") as String),
+              "Implementation-Version" to project.version,
+              "Implementation-Vendor" to (project.findProperty("organization.name") as String),
+              "Implementation-URL" to (project.findProperty("project.url") as String),
+              "Specification-Title" to (project.findProperty("title") as String),
+              "Specification-Version" to project.version,
+              "Specification-Vendor" to (project.findProperty("organization.name") as String),
+              "Created-By" to
+                  "${System.getProperty("java.version")} (${System.getProperty("java.vendor")})",
+              "Build-Jdk" to System.getProperty("java.version"),
+          )
+      )
+    }
+  }
+  named<Jar>("sourcesJar") {
+    doFirst { copyLicenseFiles() }
+    manifest {
+      attributes(
+          mapOf(
+              "Implementation-Title" to "${project.findProperty("title") as String} Sources",
+              "Implementation-Version" to project.version,
+          )
+      )
+    }
+  }
+  named<Jar>("javadocJar") {
+    dependsOn(javadoc)
+    doFirst { copyLicenseFiles() }
+    manifest {
+      attributes(
+          mapOf(
+              "Implementation-Title" to "${project.findProperty("title") as String} Documentation",
+              "Implementation-Version" to project.version,
+          )
+      )
+    }
+  }
 }
 
 publishing {
-    publications {
-        create<MavenPublication>("paragonIdPlugin") {
-            from(components["java"])
+  publications {
+    create<MavenPublication>("mavenJava") {
+      from(components["java"])
+      pom {
+        name.set(project.findProperty("title") as String)
+        description.set(project.findProperty("description") as String)
+        url.set(project.findProperty("project.url") as String)
+        licenses {
+          license {
+            name.set(project.findProperty("license.name") as String)
+            url.set(project.findProperty("license.url") as String)
+            distribution.set(project.findProperty("license.distribution") as String)
+          }
         }
+        developers {
+          developer {
+            name.set(project.findProperty("developer.name") as String)
+            email.set(project.findProperty("developer.email") as String)
+          }
+        }
+        organization {
+          name.set(project.findProperty("organization.name") as String)
+          url.set(project.findProperty("organization.url") as String)
+        }
+        scm {
+          connection.set(project.findProperty("scm.connection") as String)
+          developerConnection.set(project.findProperty("scm.developerConnection") as String)
+          url.set(project.findProperty("scm.url") as String)
+        }
+        ciManagement {
+          system.set(project.findProperty("ci.system") as String)
+          url.set(project.findProperty("ci.url") as String)
+        }
+        properties.set(
+            mapOf(
+                "project.build.sourceEncoding" to "UTF-8",
+                "maven.compiler.source" to javaSourceLevel,
+                "maven.compiler.target" to javaTargetLevel,
+            )
+        )
+      }
     }
-    repositories {
-        mavenLocal()
+  }
+  repositories {
+    maven {
+      if (project.hasProperty("sonatypeURL")) {
+        url = uri(project.property("sonatypeURL") as String)
+        credentials {
+          username = project.property("sonatypeUsername") as String
+          password = project.property("sonatypePassword") as String
+        }
+      }
     }
+  }
 }
 
-///////////////////////////////////////////////////////////////////////////////
-//  TASKS CONFIGURATION
-///////////////////////////////////////////////////////////////////////////////
-tasks {
-    spotless {
-        java {
-            target("src/**/*.java")
-            licenseHeaderFile("${project.rootDir}/LICENSE_HEADER_SNCF")
-            importOrder("java", "javax", "org", "com", "")
-            removeUnusedImports()
-            googleJavaFormat()
-        }
-    }
-    javadoc {
-        options.overview = "src/main/javadoc/overview.html"
-        doLast {
-            copy {
-                from("src/main/javadoc/stylesheet.css")
-                into(destinationDir!!.path)
-            }
-        }
-    }
+signing {
+  if (project.hasProperty("releaseTag")) {
+    useGpgCmd()
+    sign(publishing.publications["mavenJava"])
+  }
 }
