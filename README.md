@@ -10,6 +10,13 @@ This documentation is confined to the description of the specific characteristic
 functionalities defined by the Keyple APIs, please refer to the online documentation available
 at [https://keyple.org](https://keyple.org).
 
+# Sponsor
+
+This library was originally developed and contributed free of charge by **SNCF** (Société Nationale des Chemins de fer
+Français), as part of their commitment to open interoperability standards in the public transport sector.
+
+<img src="docs/images/logo-sncf.svg" alt="SNCF logo" height="80"/>
+
 # Installation
 
 Add the following dependency to your project (replace `x.y.z` with the target version):
@@ -258,10 +265,3 @@ CardReader samReader0 = addonPlugin.getReader(contactlessReader.getName() + " SA
 ```
 
 The principles outlined above also apply to other settings specific to contact readers.
-
-# Sponsor
-
-This library was originally developed and contributed free of charge by **SNCF** (Société Nationale des Chemins de fer
-Français), as part of their commitment to open interoperability standards in the public transport sector.
-
-<img src="docs/images/logo-sncf.svg" alt="SNCF logo" height="80"/>

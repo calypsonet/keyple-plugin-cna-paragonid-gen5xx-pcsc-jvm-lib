@@ -7,3 +7,8 @@ on:
 jobs:
   build-and-test:
     uses: calypsonet/calypsonet-actions/.github/workflows/reusable-build-and-test.yml@main # NOSONAR - Same organization, trusted source
+
+  build-and-test-example-app:
+    uses: calypsonet/calypsonet-actions/.github/workflows/reusable-build-and-test.yml@main # NOSONAR - Same organization, trusted source
+    with:
+      working-directory: 'example-app'

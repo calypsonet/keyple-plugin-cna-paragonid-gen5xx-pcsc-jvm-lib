@@ -6,7 +6,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [2.0.0] - 2026-MM-DD
+## [2.0.0] - 2026-05-13
 ### Added
 - Initial release of the Keyple Plugin Paragon ID GEN5XX PC/SC JVM Library, migrated from **SNCF** version `1.0.0`.
 
