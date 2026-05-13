@@ -212,7 +212,9 @@ publishing {
 
 signing {
   if (project.hasProperty("releaseTag")) {
-    useGpgCmd()
+    val signingKey = project.findProperty("signingKey") as String?
+    val signingPassword = project.findProperty("signingPassword") as String?
+    useInMemoryPgpKeys(signingKey, signingPassword)
     sign(publishing.publications["mavenJava"])
   }
 }
